@@ -1,0 +1,266 @@
+import { useEffect, useState } from 'react';
+import { useParams, useNavigate } from 'react-router-dom';
+import { api } from '../api.js';
+import Bottle, { pickVariant } from '../components/Bottle.jsx';
+import ProductCard from '../components/ProductCard.jsx';
+import { useCart } from '../components/CartContext.jsx';
+import { IconRefresh, IconHeart, IconLeaf, IconArrowRight } from '../components/Icons.jsx';
+
+function Accordion({ title, defaultOpen = false, children }) {
+  const [open, setOpen] = useState(defaultOpen);
+  return (
+      <div className={`accordion ${open ? 'open' : ''}`}>
+        <button type="button" className="accordion-header" onClick={() => setOpen(o => !o)}>
+          <span>{title}</span>
+          <span className="accordion-icon">{open ? '−' : '+'}</span>
+        </button>
+        {open && <div className="accordion-body">{children}</div>}
+      </div>
+  );
+}
+
+export default function ProductDetail() {
+  const { id } = useParams();
+  const navigate = useNavigate();
+  const { add } = useCart();
+  const [product, setProduct] = useState(null);
+  const [similar, setSimilar] = useState([]);
+  const [insights, setInsights] = useState(null);
+  const [activeImageIndex, setActiveImageIndex] = useState(0);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    // Reset immediato dello stato al cambio ID per evitare "fantasmi" del prodotto precedente
+    setActiveImageIndex(0);
+    setLoading(true);
+
+    Promise.all([
+      api.product(id),
+      api.similar(id).catch(() => ({ items: [] })),
+      api.productInsights(id).catch(() => null),
+    ]).then(([p, s, ins]) => {
+      setProduct(p);
+      setSimilar(s.items || s.recommendations || []);
+      setInsights(ins);
+    }).catch(() => setProduct(null))
+        .finally(() => setLoading(false));
+  }, [id]);
+
+  if (loading) return <div className="container"><div className="loading">Caricamento dettagli…</div></div>;
+  if (!product) return <div className="container"><div className="empty">Prodotto non trovato.</div></div>;
+
+  const getFullUrl = (path) => {
+    if (!path) return '';
+    return path.startsWith('http') ? path : `http://localhost:4100${path}`;
+  };
+
+  const gallery = (product.images && Array.isArray(product.images))
+      ? product.images.filter(img => img && img.trim() !== "")
+      : [product.imageUrl];
+  console.log('Gallery:', gallery);
+  console.log('Images raw:', product.images);
+  console.log('Gallery filtered:', product.images?.filter(img => img && img.trim() !== ""));
+
+  const swatches = product.swatches || ['#1a1a1a','#888','#ccc'];
+  const variant = pickVariant(product.category, product.subcategory, product.badge);
+  const reviews = product.reviews || [];
+  const avg = product.avg_rating || product.rating || 0;
+
+  const stars = (r) => '★'.repeat(Math.round(r)) + '☆'.repeat(5 - Math.round(r));
+
+  return (
+      <div className="container">
+        {/* BREADCRUMB */}
+        <div style={{ padding: '1.25rem 0', fontSize: '0.78rem', letterSpacing: '0.14em', textTransform: 'uppercase', color: 'var(--muted)' }}>
+          <span onClick={() => navigate('/')} style={{ cursor: 'pointer' }}>Home</span>
+          {' / '}
+          <span onClick={() => navigate('/catalog')} style={{ cursor: 'pointer' }}>Shop</span>
+          {' / '}
+          <span style={{ color: 'var(--ink)' }}>{product.name}</span>
+        </div>
+
+        <div className="product-detail">
+          <div>
+            {/* GALLERY PRINCIPALE */}
+            <div className="gallery-main" style={{ position: 'relative', background: 'var(--paper-dark)', display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '500px', overflow: 'hidden' }}>
+              {gallery[activeImageIndex] ? (
+                  <img
+                      src={getFullUrl(gallery[activeImageIndex])}
+                      alt={product.name}
+                      key={gallery[activeImageIndex]} // Forza il refresh dell'immagine
+                      style={{ width: '100%', height: '100%', objectFit: 'contain', mixBlendMode: 'multiply', padding: '2rem' }}
+                  />
+              ) : (
+                  <Bottle swatches={swatches} variant={variant} name={product.name} />
+              )}
+
+              {product.badge && (
+                  <span className="badge gold" style={{ position: 'absolute', top: '1rem', right: '1rem', padding: '0.45rem 0.9rem', fontSize: '0.68rem', letterSpacing: '0.16em', textTransform: 'uppercase', borderRadius: 'var(--radius-pill)', background: 'var(--accent)', color: 'var(--paper)' }}>
+                {product.badge}
+              </span>
+              )}
+            </div>
+
+            {/* MINIATURE DINAMICHE */}
+            <div className="gallery-thumbs" style={{ display: 'flex', gap: '10px', marginTop: '1rem', justifyContent: 'center', flexWrap: 'wrap' }}>
+              {gallery.map((img, i) => (
+                  <div
+                      key={`${id}-thumb-${i}`}
+                      className={`gallery-thumb ${i === activeImageIndex ? 'active' : ''}`}
+                      onClick={() => setActiveImageIndex(i)}
+                      style={{
+                        width: '80px',
+                        height: '80px',
+                        cursor: 'pointer',
+                        border: i === activeImageIndex ? '2px solid var(--ink)' : '1px solid var(--border)',
+                        padding: '5px',
+                        background: '#fff',
+                        transition: 'border 0.2s ease'
+                      }}
+                  >
+                    <img
+                        src={getFullUrl(img)}
+                        alt={`Thumbnail ${i}`}
+                        style={{ width: '100%', height: '100%', objectFit: 'contain', mixBlendMode: 'multiply' }}
+                        onError={(e) => { e.target.parentElement.style.display = 'none'; }}
+                    />
+                  </div>
+              ))}
+            </div>
+          </div>
+
+          {/* INFO PRODOTTO */}
+          <div className="detail-info">
+            <div className="brand-tag">{product.brand} · {product.family}</div>
+            <h1 className="italic">{product.name}</h1>
+
+            <div className="stars">
+              <span className="gold">{stars(Number(avg))}</span>
+              <span>({reviews.length} recensioni · {Number(avg).toFixed(1)}/5)</span>
+            </div>
+
+            <div className="price-line">
+              € {Number(product.price).toFixed(2)}
+              <span style={{ fontSize: '0.85rem', color: 'var(--muted)' }}> · {product.ml}ml</span>
+            </div>
+
+            <p style={{ color: 'var(--ink-soft)', lineHeight: 1.6, marginBottom: '1rem' }}>
+              {product.description}
+            </p>
+
+            <div className="detail-actions">
+              <button className="btn btn-primary btn-lg" onClick={() => add(product)} style={{ flex: 1 }}>
+                Aggiungi al carrello · € {Number(product.price).toFixed(2)}
+              </button>
+              <button className="btn btn-outline btn-lg" aria-label="Wishlist">
+                <IconHeart />
+              </button>
+            </div>
+
+            <div className="refill-banner">
+              <IconRefresh width={28} height={28} />
+              <div className="copy">
+                <strong>Sistema di refill</strong>
+                <span>Risparmia il 30% sul ricambio · Riduci la plastica dell'80%</span>
+              </div>
+            </div>
+
+            <div className="accordions mt-3">
+              {product.notes && (
+                  <Accordion title="Piramide olfattiva" defaultOpen={true}>
+                    <div className="notes-pyramid" style={{ marginTop: 0, padding: '0.5rem 0' }}>
+                      {product.notes.top && <div className="notes-row"><span className="label">Note di Testa</span><span>{product.notes.top.join(', ')}</span></div>}
+                      {product.notes.heart && <div className="notes-row"><span className="label">Note di Cuore</span><span>{product.notes.heart.join(', ')}</span></div>}
+                      {product.notes.base && <div className="notes-row"><span className="label">Note di Fondo</span><span>{product.notes.base.join(', ')}</span></div>}
+                    </div>
+                  </Accordion>
+              )}
+
+              <Accordion title="Come indossarlo">
+                <p style={{ color: 'var(--ink-soft)', lineHeight: 1.6, fontSize: '0.92rem' }}>
+                  Spruzza 1-2 colpi su polsi, collo e dietro le orecchie. Per una persistenza maggiore, applica su pelle idratata. Evita di sfregare i polsi: comprometterebbe l'evoluzione delle note.
+                </p>
+              </Accordion>
+
+              <Accordion title="Ingredienti chiave">
+                <p style={{ color: 'var(--ink-soft)', lineHeight: 1.6, fontSize: '0.92rem' }}>
+                  Alcohol Denat., Parfum (Fragrance), Aqua, Limonene, Linalool, Citral, Geraniol. Materie prime selezionate certificate IFRA.
+                </p>
+              </Accordion>
+
+              <Accordion title="Spedizione & resi">
+                <p style={{ color: 'var(--ink-soft)', lineHeight: 1.6, fontSize: '0.92rem' }}>
+                  Spedizione gratuita oltre € 80 · Consegna 2-4 giorni lavorativi · Reso gratuito entro 30 giorni.
+                </p>
+              </Accordion>
+            </div>
+
+            <div className="mt-3">
+              <span className="eyebrow">Tags · </span>
+              {(product.tags || []).map(t => <span key={t} className="tag">{t}</span>)}
+            </div>
+          </div>
+        </div>
+
+        {/* SEZIONE RECYCLE */}
+        <section className="recycle-banner">
+          <div className="recycle-content">
+            <div>
+              <span className="eyebrow">Sentirsi bene riciclando</span>
+              <h2 className="italic mt-2 mb-2">Il tuo flacone vive per sempre.</h2>
+              <p style={{ color: 'var(--ink-soft)', lineHeight: 1.6, marginBottom: '1.5rem', maxWidth: '32em' }}>
+                Riporta il flacone vuoto in boutique: lo puliamo, lo igienizziamo e lo riempiamo. Il refill costa il 30% in meno.
+              </p>
+              <button className="btn btn-outline">Scopri il programma <IconArrowRight /></button>
+            </div>
+            <div className="recycle-image">
+              <IconLeaf width={64} height={64} />
+              <div style={{ marginTop: '1rem', fontFamily: 'var(--font-display)', fontSize: '3rem', fontStyle: 'italic' }}>−80%</div>
+              <div className="eyebrow">plastica risparmiata</div>
+            </div>
+          </div>
+        </section>
+
+        {/* RECENSIONI */}
+        <div className="reviews">
+          <div className="reviews-head">
+            <div>
+              <span className="eyebrow">La voce dei clienti</span>
+              <h2 className="italic mt-1">Recensioni</h2>
+            </div>
+            {insights && (
+                <div style={{ textAlign: 'right' }}>
+                  <div style={{ fontSize: '0.78rem', letterSpacing: '0.14em', textTransform: 'uppercase', color: 'var(--muted)' }}>AI Sentiment</div>
+                  <div style={{ fontFamily: 'var(--font-display)', fontSize: '1.5rem', fontStyle: 'italic' }}>
+                    {Math.round((insights.positive_pct || 0))}% positivo
+                  </div>
+                </div>
+            )}
+          </div>
+
+          {reviews.length === 0 && <div className="empty">Nessuna recensione disponibile.</div>}
+          {reviews.map(r => (
+              <div key={r.id} className="review">
+                <div className="review-meta">
+                  <span><strong>Cliente verificato</strong> · {r.date}</span>
+                  <span className="stars">{stars(r.rating)}</span>
+                </div>
+                <div className="review-text">{r.text}</div>
+              </div>
+          ))}
+        </div>
+
+        {/* PRODOTTI SIMILI */}
+        {similar.length > 0 && (
+            <section className="section">
+              <div className="divider-deco"><span>Si abbinano perfettamente</span></div>
+              <div className="product-grid">
+                {similar.slice(0, 4).map(p => (
+                    <ProductCard key={p.id} product={p} onClick={() => navigate(`/product/${p.id}`)} />
+                ))}
+              </div>
+            </section>
+        )}
+      </div>
+  );
+}

@@ -1,0 +1,589 @@
+[
+  {
+    "id": "p001",
+    "name": "Chanel N°5",
+    "brand": "Chanel",
+    "category": "floreale",
+    "subcategory": "eau de parfum",
+    "price": 145.00,
+    "cost": 45.00,
+    "stock": 42,
+    "ml": 100,
+    "gender": "donna",
+    "family": "Floreale Aldeidico",
+    "notes": {
+      "top": ["Bergamotto", "Limone", "Neroli"],
+      "heart": ["Rosa", "Gelsomino", "Mughetto", "Iris"],
+      "base": ["Vetiver", "Sandalo", "Vaniglia", "Patchouli"]
+    },
+    "tags": ["elegante", "serata", "formale", "classico", "lusso"],
+    "description": "L'essenza stessa della femminilità. Un bouquet floreale iconico e senza tempo.",
+    "swatches": ["#f4d76a", "#e8c547", "#c29b27"],
+    "color": "oro",
+    "rating": 4.9,
+    "badge": "ICONA GLOBALE",
+    "imageUrl": "/images/chanel/chanel-n5.jpg",
+    "images" : [
+      "/images/chanel/chanel-n5.jpg",
+      "/images/chanel/angle2.jpg",
+      "/images/chanel/angle3.jpg",
+      "/images/chanel/angle4.jpg"
+    ],
+    "hero_quote": "Non c'è niente da dire. È IL profumo. — MARILYN"
+  },
+  {
+    "id": "p002",
+    "name": "Sauvage",
+    "brand": "Dior",
+    "category": "fresco",
+    "subcategory": "eau de toilette",
+    "price": 115.00,
+    "cost": 35.00,
+    "stock": 120,
+    "ml": 100,
+    "gender": "uomo",
+    "family": "Fresco Speziato",
+    "notes": {
+      "top": ["Bergamotto di Calabria", "Pepe"],
+      "heart": ["Geranio", "Lavanda", "Patchouli", "Vetiver"],
+      "base": ["Ambroxan", "Cedro"]
+    },
+    "tags": ["giorno", "ufficio", "estivo", "seducente"],
+    "description": "Una composizione radicalmente fresca, dettata da un nome che suona come un manifesto.",
+    "swatches": ["#2c3e50", "#1a252f", "#4f6a8f"],
+    "color": "blu notte",
+    "rating": 4.7,
+    "badge": "BEST SELLER UOMO",
+    "imageUrl": "/images/sauvage/sauvage_dior.jpg",
+    "images" : [
+      "/images/sauvage/sauvage_dior.jpg",
+      "/images/sauvage/angle2.jpg",
+      "/images/sauvage/angle3.jpg",
+      "/images/sauvage/angle3.jpg"
+    ],
+    "hero_quote": "Fresco, persistente e incredibilmente maschile. Non sbaglia mai. — LORENZO"
+  },
+  {
+    "id": "p003",
+    "name": "Acqua di Giò",
+    "brand": "Giorgio Armani",
+    "category": "fresco",
+    "subcategory": "eau de toilette",
+    "price": 95.00,
+    "cost": 28.00,
+    "stock": 85,
+    "ml": 100,
+    "gender": "uomo",
+    "family": "Aromatico Acquatico",
+    "notes": {
+      "top": ["Limone", "Bergamotto", "Mandarino"],
+      "heart": ["Note Marine", "Gelsomino", "Rosmarino"],
+      "base": ["Cedro", "Muschio Bianco", "Patchouli"]
+    },
+    "tags": ["estivo", "giorno", "vacanza", "mediterraneo", "marino"],
+    "description": "Una fragranza mitica, fresca e acquatica, ispirata all'isola di Pantelleria.",
+    "swatches": ["#dce8e3", "#a8c9b8", "#77a38d"],
+    "color": "acqua",
+    "rating": 4.8,
+    "imageUrl": "/images/gio/acquadigio.jpg",
+    "images" : [
+      "/images/gio/acquadigio.jpg",
+      "/images/gio/angle2.jpg"
+    ]
+  },
+  {
+    "id": "p004",
+    "name": "Black Orchid",
+    "brand": "Tom Ford",
+    "category": "orientale",
+    "subcategory": "eau de parfum",
+    "price": 160.00,
+    "cost": 50.00,
+    "stock": 35,
+    "ml": 50,
+    "gender": "unisex",
+    "family": "Orientale Floreale",
+    "notes": {
+      "top": ["Tartufo", "Ylang-Ylang", "Bergamotto"],
+      "heart": ["Orchidea Nera", "Spezie", "Loto"],
+      "base": ["Patchouli", "Vaniglia", "Cioccolato Fondente", "Incenso"]
+    },
+    "tags": ["serata", "notte", "sensuale", "invernale", "misterioso"],
+    "description": "Lussuoso e sensuale, con accordi ricchi e tenebrosi e una pozione seducente di orchidee nere.",
+    "swatches": ["#1a0f14", "#3d2330", "#8b6a4f"],
+    "color": "nero",
+    "rating": 4.6,
+    "badge": "LUSSO",
+    "imageUrl": "/images/orchid/black_orchid.jpg",
+    "images" : [
+      "/images/orchid/black_orchid.jpg",
+      "/images/orchid/angle2.jpg"
+    ],
+    "hero_quote": "Oscuro, potente e indimenticabile. Un capolavoro assoluto. — GIORGIA"
+  },
+  {
+    "id": "p005",
+    "name": "Terre d'Hermès",
+    "brand": "Hermès",
+    "category": "legnoso",
+    "subcategory": "eau de toilette",
+    "price": 120.00,
+    "cost": 38.00,
+    "stock": 65,
+    "ml": 100,
+    "gender": "uomo",
+    "family": "Legnoso Speziato",
+    "notes": {
+      "top": ["Arancia", "Pompelmo"],
+      "heart": ["Pepe", "Pelargonio"],
+      "base": ["Vetiver", "Cedro", "Patchouli", "Benzoino"]
+    },
+    "tags": ["ufficio", "elegante", "giorno", "professionale"],
+    "description": "Un profumo che narra il rapporto dell'uomo con la terra, un dialogo con la natura e gli elementi.",
+    "swatches": ["#d48135", "#a65c1e", "#e8a46b"],
+    "color": "arancio terra",
+    "rating": 4.8,
+    "imageUrl": "/images/terre/terre_d'hermes.jpg",
+    "images" : [
+      "/images/terre/terre_d'hermes.jpg",
+      "/images/terre/angle2.jpg",
+      "/images/terre/angle3.jpg",
+      "/images/terre/angle4.jpg"
+    ]
+  },
+  {
+    "id": "p006",
+    "name": "Baccarat Rouge 540",
+    "brand": "Maison Francis Kurkdjian",
+    "category": "orientale",
+    "subcategory": "eau de parfum",
+    "price": 245.00,
+    "cost": 80.00,
+    "stock": 15,
+    "ml": 70,
+    "gender": "unisex",
+    "family": "Orientale Floreale",
+    "notes": {
+      "top": ["Zafferano", "Gelsomino"],
+      "heart": ["Amberwood", "Ambra Grigia"],
+      "base": ["Resina di Abete", "Cedro"]
+    },
+    "tags": ["lusso", "serata", "elegante", "romantico"],
+    "description": "Una firma olfattiva grafica e densa. Luminoso e sofisticato, si posa sulla pelle come un soffio fiorito.",
+    "swatches": ["#d92b3a", "#e8a4a9", "#ffe0e2"],
+    "color": "rosso cristallo",
+    "rating": 4.9,
+    "badge": "PIÙ DESIDERATO",
+    "imageUrl": "/images/baccarat/baccarat_rouge.jpg",
+    "images": [
+      "/images/baccarat/baccarat_rouge.jpg",
+      "/images/baccarat/angle2.jpg",
+      "/images/baccarat/angle3.jpg",
+      "/images/baccarat/angle4.jpg"
+    ],
+
+    "hero_quote": "Brucia lo zucchero e il legno pregiato. È semplicemente ipnotico. — CHIARA"
+  },
+  {
+    "id": "p007",
+    "name": "Angel",
+    "brand": "Mugler",
+    "category": "gourmand",
+    "subcategory": "eau de parfum",
+    "price": 135.00,
+    "cost": 42.00,
+    "stock": 55,
+    "ml": 50,
+    "gender": "donna",
+    "family": "Orientale Gourmand",
+    "notes": {
+      "top": ["Melone", "Cocco", "Mandarino", "Zucchero Filato"],
+      "heart": ["Miele", "Albicocca", "Prugna", "Gelsomino"],
+      "base": ["Patchouli", "Cioccolato", "Caramello", "Vaniglia"]
+    },
+    "tags": ["invernale", "notte", "sensuale", "audace"],
+    "description": "Una creazione inedita che fonde ricordi d'infanzia e visioni dell'infinito.",
+    "swatches": ["#7bc8f6", "#1a8cb7", "#0a4e70"],
+    "color": "azzurro stella",
+    "rating": 4.5,
+    "imageUrl": "/images/angel/angel_mugler.jpg",
+    "images" : [
+      "/images/angel/angel_mugler.jpg",
+      "/images/angel/angle2.jpg",
+      "/images/angel/angle3.jpg",
+      "/images/angel/angle4.jpg"
+    ]
+  },
+  {
+    "id": "p008",
+    "name": "Aventus",
+    "brand": "Creed",
+    "category": "fresco",
+    "subcategory": "eau de parfum",
+    "price": 295.00,
+    "cost": 95.00,
+    "stock": 25,
+    "ml": 100,
+    "gender": "uomo",
+    "family": "Chypre Fruttato",
+    "notes": {
+      "top": ["Ananas", "Bergamotto", "Ribes Nero", "Mela"],
+      "heart": ["Betulla", "Patchouli", "Gelsomino", "Rosa"],
+      "base": ["Muschio", "Muschio di Quercia", "Ambra Grigia", "Vaniglia"]
+    },
+    "tags": ["lusso", "ufficio", "giorno", "elegante", "premium"],
+    "description": "La fragranza che celebra la forza, il potere, la visione e il successo.",
+    "swatches": ["#202020", "#505050", "#e0e0e0"],
+    "color": "grigio argento",
+    "rating": 4.9,
+    "badge": "CAPOLAVORO",
+    "imageUrl": "/images/creed/creed_aventus.jpg",
+    "images" : [
+      "/images/creed/creed_aventus.jpg",
+      "/images/creed/angle2.jpg",
+      "/images/creed/angle3.jpg",
+      "/images/creed/angle4.jpg"
+    ],
+    "hero_quote": "Il re indiscusso dei profumi da uomo. L'ananas affumicato è geniale. — MARCO"
+  },
+  {
+    "id": "p009",
+    "name": "La Vie Est Belle",
+    "brand": "Lancôme",
+    "category": "gourmand",
+    "subcategory": "eau de parfum",
+    "price": 110.00,
+    "cost": 32.00,
+    "stock": 150,
+    "ml": 100,
+    "gender": "donna",
+    "family": "Floreale Fruttato Gourmand",
+    "notes": {
+      "top": ["Ribes Nero", "Pera"],
+      "heart": ["Iris", "Gelsomino", "Fiori d'Arancio"],
+      "base": ["Pralina", "Vaniglia", "Patchouli", "Fava Tonka"]
+    },
+    "tags": ["giorno", "romantico", "dolce", "comfort"],
+    "description": "Una dichiarazione universale alla bellezza della vita. Una fragranza gioiosa e femminile.",
+    "swatches": ["#f7d7df", "#e8aebb", "#d1778c"],
+    "color": "rosa pallido",
+    "rating": 4.6,
+    "imageUrl": "/images/lavie/LaVieEstBelle.jpg",
+    "images" : [
+      "/images/lavie/LaVieEstBelle.jpg",
+      "/images/lavie/angle2.jpg",
+      "/images/lavie/angle3.jpg",
+      "/images/lavie/angle4.jpg"
+    ]
+  },
+  {
+    "id": "p010",
+    "name": "Tobacco Vanille",
+    "brand": "Tom Ford",
+    "category": "orientale",
+    "subcategory": "eau de parfum",
+    "price": 220.00,
+    "cost": 65.00,
+    "stock": 40,
+    "ml": 50,
+    "gender": "unisex",
+    "family": "Orientale Speziato",
+    "notes": {
+      "top": ["Foglia di Tabacco", "Note Speziate"],
+      "heart": ["Vaniglia", "Cacao", "Fava Tonka", "Fiori di Tabacco"],
+      "base": ["Frutta Secca", "Note Legnose"]
+    },
+    "tags": ["invernale", "serata", "elegante", "notte"],
+    "description": "Opulento. Caldo. Iconico. Un'interpretazione moderna dei club inglesi per gentiluomini.",
+    "swatches": ["#4a3123", "#7d553e", "#a88165"],
+    "color": "tabacco",
+    "rating": 4.8,
+    "badge": "CULT",
+    "imageUrl": "/images/tobacco/tobacco_vanille.jpg",
+    "images" : [
+      "/images/tobacco/tobacco_vanille.jpg",
+      "/images/tobacco/angle2.jpg",
+      "/images/tobacco/angle3.jpg",
+      "/images/tobacco/angle4.jpg"
+    ]
+  },
+
+  {
+    "id": "p011",
+    "name": "Bleu de Chanel",
+    "brand": "Chanel",
+    "description": "Una fragranza legnosa aromatica che esprime la libertà di un uomo che sceglie il proprio destino.",
+    "swatches" : ["#0b1622", "#1b2a3a", "#2c3e50"],
+    "color" : "blu notte",
+    "price": 135.00,
+    "rating": 4.8,
+    "gender": "uomo",
+    "family": "legnoso",
+    "category": "legnoso",
+    "tags": ["elegante", "ufficio", "giorno", "classico"],
+    "notes": {
+      "top": ["limone", "menta", "pompelmo", "bergamotto"],
+      "heart": ["zenzero", "isocumano", "geranio", "vetiver"],
+      "base": ["sandalo", "cedro", "patchouli", "incenso"]
+    },
+    "imageUrl": "/images/bleu/bleu-de-chanel.jpg",
+    "images" : [
+      "/images/bleu/bleu-de-chanel.jpg",
+      "/images/bleu/angle2.jpg"
+    ]
+  },
+  {
+    "id": "p012",
+    "name": "Light Blue",
+    "brand": "Dolce & Gabbana",
+    "description": "La leggerezza del Mediterraneo in una fragranza fresca e sensuale ispirata alla Sicilia.",
+    "swatches" : ["#add8e6", "#f0f8ff", "#ffffff"],
+    "color" : "azzurro",
+    "price": 89.00,
+    "rating": 4.6,
+    "gender": "donna",
+    "family": "fresco",
+    "category": "fresco",
+    "tags": ["estivo", "giorno", "vacanza", "mediterraneo"],
+    "notes": {
+      "top": ["mela", "cedro", "limone"],
+      "heart": ["gelsomino", "bambù", "biancospino"],
+      "base": ["muschio bianco", "cedro", "ambra"]
+    },
+    "imageUrl": "/images/dg/light-blue.jpg",
+    "images" : [
+      "/images/dg/light-blue.jpg",
+      "/images/dg/angle2.jpg",
+      "/images/dg/angle3.jpg",
+      "/images/dg/angle4.jpg"
+    ]
+  },
+  {
+    "id": "p013",
+    "name": "Olympéa",
+    "brand": "Paco Rabanne",
+    "description": "Una dea moderna. Fresca e sensuale, con vaniglia salata e fior di mandorlo.",
+    "swatches" : ["#b76e79", "#f4c2c2", "#ffd1dc"],
+    "color" : "rosa oro",
+    "price": 99.00,
+    "rating": 4.5,
+    "gender": "donna",
+    "family": "orientale",
+    "category": "orientale",
+    "tags": ["serata", "romant", "sensuale", "elegante"],
+    "notes": {
+      "top": ["mandarino verde", "tè"],
+      "heart": ["fleur de sel", "gelsomino"],
+      "base": ["vaniglia", "sandalo", "muschio di cashmere"]
+    },
+    "imageUrl": "/images/paco/olympea.jpg",
+    "images" : [
+      "/images/paco/olympea.jpg",
+      "/images/paco/angle2.jpg",
+      "/images/paco/angle3.jpg",
+      "/images/paco/angle4.jpg"
+    ]
+  },
+  {
+    "id": "p014",
+    "name": "1 Million",
+    "brand": "Paco Rabanne",
+    "description": "Oro, lusso e seduzione. Una fragranza speziata e legnosa per l'uomo che non passa inosservato.",
+    "swatches" : ["#d4af37", "#f9d71c", "#cfb53b"],
+    "color" : "oro",
+    "price": 105.00,
+    "rating": 4.6,
+    "gender": "uomo",
+    "family": "orientale",
+    "category": "orientale",
+    "tags": ["serata", "notte", "sensuale", "audace", "lusso"],
+    "notes": {
+      "top": ["pompelmo", "menta", "rosa"],
+      "heart": ["cannella", "spezie", "cuoio"],
+      "base": ["patchouli", "ambra", "legno di guaiaco"]
+    },
+    "imageUrl": "/images/one/1-million.jpg",
+    "images" : [
+      "/images/one/1-million.jpg",
+      "/images/one/angle2.jpg",
+      "/images/one/angle3.jpg",
+      "/images/one/angle4.jpg"
+    ]
+  },
+  {
+    "id": "p015",
+    "name": "Good Girl",
+    "brand": "Carolina Herrera",
+    "description": "La dualità femminile in un flacone a forma di stiletto. Gelsomino e tonka bean in perfetto equilibrio.",
+    "swatches" : ["#000080", "#191970", "#000000"],
+    "color" : "blu notte",
+    "price": 118.00,
+    "rating": 4.7,
+    "gender": "donna",
+    "family": "orientale",
+    "category": "orientale",
+    "tags": ["serata", "notte", "sensuale", "elegante"],
+    "notes": {
+      "top": ["mandorla", "caffè"],
+      "heart": ["gelsomino sambac", "tuberosa"],
+      "base": ["fava tonka", "cacao", "vaniglia", "patchouli"]
+    },
+    "imageUrl": "/images/good/good-girl.jpg",
+    "images" : [
+      "/images/good/good-girl.jpg",
+      "/images/good/angle2.jpg",
+      "/images/good/angle3.jpg",
+      "/images/good/angle4.jpg"
+    ]
+  },
+  {
+    "id": "p016",
+    "name": "Flowerbomb",
+    "brand": "Viktor & Rolf",
+    "description": "Un'esplosione floreale. Una bomba di fiori che trasforma tutto in positivo.",
+    "swatches" : ["#ffdab9", "#ffb6c1", "#e9967a"],
+    "color" : "rosa antico",
+    "price": 128.00,
+    "rating": 4.7,
+    "gender": "donna",
+    "family": "floreale",
+    "category": "floreale",
+    "tags": ["romant", "elegante", "serata", "dolce"],
+    "notes": {
+      "top": ["bergamotto", "tè"],
+      "heart": ["rosa", "gelsomino", "orchidea", "freesia"],
+      "base": ["patchouli", "muschio", "vaniglia"]
+    },
+    "imageUrl": "/images/bomb/flowerbomb.jpg",
+    "images" : [
+      "/images/bomb/flowerbomb.jpg",
+      "/images/bomb/angle2.jpg",
+      "/images/bomb/angle3.jpg",
+      "/images/bomb/angle4.jpg"
+    ]
+  },
+  {
+    "id": "p017",
+    "name": "Oud Wood",
+    "brand": "Tom Ford",
+    "description": "Esotico e misterioso. L'oud raro si fonde con sandalo e pepe di Sichuan in una composizione unica.",
+    "swatches" : ["#4b4b4b", "#2f2f2f", "#1a1a1a"],
+    "color" : "grigio fumo",
+    "price": 235.00,
+    "rating": 4.8,
+    "gender": "unisex",
+    "family": "orientale",
+    "category": "orientale",
+    "tags": ["lusso", "serata", "invern", "misterioso", "premium"],
+    "notes": {
+      "top": ["oud", "pepe di Sichuan", "cardamomo"],
+      "heart": ["sandalo", "vetiver", "legno di palissandro"],
+      "base": ["ambra", "muschio", "vaniglia"]
+    },
+    "imageUrl": "/images/oud/oud-wood.jpg",
+    "images" : [
+      "/images/oud/oud-wood.jpg",
+      "/images/oud/angle2.jpg",
+      "/images/oud/angle3.jpg",
+      "/images/oud/angle4.jpg"
+    ]
+  },
+  {
+    "id": "p018",
+    "name": "Si",
+    "brand": "Giorgio Armani",
+    "description": "Una fragranza moderna e femminile che celebra la donna di oggi. Ribes nero e vaniglia si incontrano.",
+    "swatches" : ["#f5ebe0", "#e3d5ca", "#d5bdaf"],
+    "color" : "nude",
+    "price": 112.00,
+    "rating": 4.6,
+    "gender": "donna",
+    "family": "floreale",
+    "category": "floreale",
+    "tags": ["giorno", "elegante", "ufficio", "romant"],
+    "notes": {
+      "top": ["ribes nero", "bergamotto"],
+      "heart": ["rosa maggio", "eliotropio", "freesia"],
+      "base": ["patchouli", "vaniglia", "muschio bianco"]
+    },
+    "imageUrl": "/images/armani/si-armani.jpg",
+    "images" : [
+      "/images/armani/si-armani.jpg",
+      "/images/armani/angle2.jpg",
+      "/images/armani/angle3.jpg",
+      "/images/armani/angle4.jpg"
+    ]
+  },
+  {
+    "id": "p019",
+    "name": "Libre",
+    "brand": "Yves Saint Laurent",
+    "description": "La libertà come manifesto. Lavanda francese e fiori d'arancio in un contrasto audace e femminile.",
+    "swatches" : ["#d4af37", "#000000", "#ffffff"],
+    "color" : "oro/nero",
+    "price": 122.00,
+    "rating": 4.7,
+    "gender": "donna",
+    "family": "floreale",
+    "category": "floreale",
+    "tags": ["elegante", "serata", "audace", "romant"],
+    "notes": {
+      "top": ["lavanda", "mandarino"],
+      "heart": ["fiori d'arancio", "gelsomino"],
+      "base": ["vaniglia", "muschio bianco", "cedro"]
+    },
+    "imageUrl": "/images/libre/libre-ysl.jpg",
+    "images" : [
+      "/images/libre/libre-ysl.jpg",
+      "/images/libre/angle2.jpg",
+      "/images/libre/angle3.jpg",
+      "/images/libre/angle4.jpg"
+    ]
+  },
+  {
+    "id": "p020",
+    "name": "Dior Homme",
+    "brand": "Dior",
+    "description": "L'eleganza maschile reinterpretata. Iris e cuoio in una composizione sobria e raffinata.",
+    "swatches": [
+      "#b08d57",
+      "#8b5a2b",
+      "#4e3b31"
+    ],
+    "color": "ambra",
+    "price": 108.00,
+    "rating": 4.7,
+    "gender": "uomo",
+    "family": "legnoso",
+    "category": "legnoso",
+    "tags": [
+      "ufficio",
+      "elegante",
+      "giorno",
+      "formale",
+      "classico"
+    ],
+    "notes": {
+      "top": [
+        "bergamotto",
+        "salvia"
+      ],
+      "heart": [
+        "iris",
+        "cacao"
+      ],
+      "base": [
+        "vetiver",
+        "ambra",
+        "cuoio"
+      ]
+    },
+    "imageUrl": "/images/dior/dior-homme.jpg",
+    "images": [
+      "/images/dior/dior-homme.jpg",
+      "/images/dior/angle2.jpg",
+      "/images/dior/angle3.jpg",
+      "/images/dior/angle4.jpg"
+    ]
+  }
+  ]

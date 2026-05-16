@@ -1,0 +1,22 @@
+{
+  "name": "smartshop-ai-backend",
+  "version": "2.0.0",
+  "description": "API Gateway Node.js per SmartShop AI · MongoDB + LLM",
+  "main": "server.js",
+  "type": "module",
+  "scripts": {
+    "start": "node -r dotenv/config server.js",
+    "dev": "node --watch -r dotenv/config server.js"
+  },
+  "dependencies": {
+    "@google/genai": "^1.50.1",
+    "@xenova/transformers": "^2.17.2",
+    "axios": "^1.6.8",
+    "bcryptjs": "^2.4.3",
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.5",
+    "express": "^4.19.2",
+    "jsonwebtoken": "^9.0.2",
+    "mongodb": "^6.8.0"
+  }
+}

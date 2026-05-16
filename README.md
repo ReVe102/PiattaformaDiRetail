@@ -1,2 +1,2 @@
-# PiattaformaDiRetail
+# RetailPlatform
 

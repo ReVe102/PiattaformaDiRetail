@@ -1,0 +1,6 @@
+﻿node_modules/
+smartshop-ai/backend/node_modules/
+smartshop-ai/frontend/node_modules/
+.cache/
+*.onnx
+.env
