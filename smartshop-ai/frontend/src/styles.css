@@ -1,9 +1,9 @@
-
 /* =====================================================
    SmartShop AI – v2 · Profumeria Minimalista + Auth
    ===================================================== */
 
 @import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Inter:wght@300;400;500;600;700&family=Caveat:wght@500;600&display=swap');
+
 /* Auth Pages */
 .auth-card {
   max-width: 480px; margin: 4rem auto; padding: 2.5rem;
@@ -56,7 +56,6 @@
 }
 .cta-card-bottle {
   aspect-ratio: 4/5; background: transparent; border-radius: 2px;
-
   position: relative; overflow: hidden;
   box-shadow: 0 1px 2px rgba(14,14,14,0.04), 0 8px 24px rgba(14,14,14,0.06);
 }
@@ -310,32 +309,315 @@ h3 { font-size: clamp(1.25rem, 2vw, 1.5rem); line-height: 1.2; }
 .kpi .num { font-family: var(--font-display); font-size: 2.5rem; color: var(--ink); line-height: 1.1; margin-bottom: 0.3rem; }
 .kpi .lbl { font-size: 0.72rem; letter-spacing: 0.18em; text-transform: uppercase; color: var(--muted); }
 
-.chat-fab { position: fixed; bottom: 24px; right: 24px; z-index: 1000; background: var(--ink); color: var(--paper); width: 56px; height: 56px; border-radius: 50%; display: flex; align-items: center; justify-content: center; box-shadow: var(--shadow-lg); cursor: pointer; transition: transform 0.2s, background 0.2s; }
+/* =====================================================
+   CHATBOT — Finestra 500x700 + CTA eleganti
+   ===================================================== */
+
+.chat-fab {
+  position: fixed; bottom: 24px; right: 24px; z-index: 1000;
+  background: var(--ink); color: var(--paper);
+  width: 56px; height: 56px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  box-shadow: var(--shadow-lg); cursor: pointer;
+  transition: transform 0.2s, background 0.2s;
+}
 .chat-fab:hover { transform: translateY(-2px); background: var(--accent-deep); }
 .chat-fab svg { width: 24px; height: 24px; }
-.chat-window { position: fixed; bottom: 96px; right: 24px; width: 360px; max-width: calc(100vw - 32px); height: 520px; max-height: calc(100vh - 140px); background: var(--paper); border: 1px solid var(--line); border-radius: 8px; box-shadow: var(--shadow-lg); display: flex; flex-direction: column; z-index: 999; overflow: hidden; animation: chatIn 0.25s ease; }
-@keyframes chatIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
-.chat-header { background: var(--ink); color: var(--paper); padding: 0.85rem 1rem; display: flex; justify-content: space-between; align-items: center; }
-.chat-header .title { font-family: var(--font-display); font-size: 1.1rem; font-style: italic; }
-.chat-header .sub { font-size: 0.7rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted-soft); margin-top: 2px; }
-.chat-close { color: var(--paper); width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; cursor: pointer; }
-.chat-close:hover { background: rgba(255,255,255,0.1); }
-.chat-body { flex: 1; padding: 1rem; overflow-y: auto; display: flex; flex-direction: column; gap: 0.6rem; background: var(--paper-warm); }
-.chat-msg { max-width: 85%; padding: 0.65rem 0.9rem; border-radius: 16px; font-size: 0.88rem; line-height: 1.45; }
-.chat-msg.bot { background: var(--paper); border: 1px solid var(--line); align-self: flex-start; border-bottom-left-radius: 4px; }
-.chat-msg.user { background: var(--ink); color: var(--paper); align-self: flex-end; border-bottom-right-radius: 4px; }
-.chat-suggestions { display: flex; flex-wrap: wrap; gap: 0.4rem; padding: 0.5rem 1rem; background: var(--paper-warm); border-top: 1px solid var(--line); }
-.chat-suggestions button { padding: 0.4rem 0.8rem; background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius-pill); font-size: 0.72rem; color: var(--ink-soft); }
-.chat-suggestions button:hover { background: var(--ink); color: var(--paper); }
-.chat-input { display: flex; gap: 0.5rem; padding: 0.75rem; background: var(--paper); border-top: 1px solid var(--line); }
-.chat-input input { border: 1px solid var(--line); border-radius: var(--radius-pill); padding: 0.55rem 1rem; font-size: 0.85rem; flex: 1; }
-.chat-input button { padding: 0.55rem 0.95rem; background: var(--ink); color: var(--paper); border-radius: var(--radius-pill); font-size: 0.72rem; letter-spacing: 0.14em; text-transform: uppercase; }
 
-.product-mini-card { display: flex; gap: 0.75rem; background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius); padding: 0.6rem; align-items: center; }
-.product-mini-card .mini-img { width: 56px; height: 56px; background: var(--paper-warm); border-radius: var(--radius); flex-shrink: 0; position: relative; overflow: hidden; }
+.chat-window {
+  position: fixed; bottom: 96px; right: 24px;
+  width: 500px;
+  height: 700px;
+  max-width: calc(100vw - 32px);
+  max-height: calc(100vh - 140px);
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: var(--shadow-lg);
+  display: flex; flex-direction: column;
+  z-index: 999; overflow: hidden;
+  animation: chatIn 0.25s ease;
+}
+@keyframes chatIn {
+  from { opacity: 0; transform: translateY(10px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+.chat-header {
+  background: var(--ink); color: var(--paper);
+  padding: 1.15rem 1.4rem;
+  display: flex; justify-content: space-between; align-items: center;
+}
+.chat-header .title {
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  font-style: italic;
+  letter-spacing: -0.005em;
+}
+.chat-header .sub {
+  font-size: 0.74rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--muted-soft);
+  margin-top: 3px;
+}
+.chat-stage-badge {
+  color: var(--accent);
+  font-family: var(--font-display);
+  font-style: italic;
+  font-size: 0.88rem;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.chat-close {
+  color: var(--paper);
+  width: 28px; height: 28px;
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer;
+}
+.chat-close:hover { background: rgba(255,255,255,0.1); }
+
+.chat-body {
+  flex: 1;
+  padding: 1.4rem;
+  overflow-y: auto;
+  display: flex; flex-direction: column;
+  gap: 0.95rem;
+  background: var(--paper-warm);
+}
+
+.chat-msg {
+  max-width: 90%;
+  padding: 0.85rem 1.1rem;
+  border-radius: 18px;
+  font-size: 0.94rem;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  word-wrap: break-word;
+  overflow-wrap: break-word;
+  hyphens: auto;
+}
+.chat-msg.bot {
+  background: var(--paper);
+  border: 1px solid var(--line);
+  align-self: flex-start;
+  border-bottom-left-radius: 4px;
+}
+.chat-msg.user {
+  background: var(--ink); color: var(--paper);
+  align-self: flex-end;
+  border-bottom-right-radius: 4px;
+}
+
+.chat-suggestions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  padding: 0.75rem 1.4rem;
+  background: var(--paper-warm);
+  border-top: 1px solid var(--line);
+}
+.chat-suggestions button {
+  padding: 0.5rem 0.95rem;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-pill);
+  font-size: 0.76rem;
+  letter-spacing: 0.06em;
+  color: var(--ink-soft);
+}
+.chat-suggestions button:hover { background: var(--ink); color: var(--paper); }
+
+.chat-input {
+  display: flex; gap: 0.65rem;
+  padding: 1rem 1.1rem;
+  background: var(--paper);
+  border-top: 1px solid var(--line);
+}
+.chat-input input {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-pill);
+  padding: 0.7rem 1.15rem;
+  font-size: 0.9rem;
+  flex: 1;
+}
+.chat-input button {
+  padding: 0.7rem 1.1rem;
+  background: var(--ink); color: var(--paper);
+  border-radius: var(--radius-pill);
+  font-size: 0.76rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+/* ── Mini-card prodotto nel chatbot ──────────────────── */
+.product-mini-card {
+  display: flex;
+  gap: 0.85rem;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 0.6rem;
+  align-items: center;
+}
+.product-mini-card .mini-img {
+  width: 56px; height: 56px;
+  background: var(--paper-warm);
+  border-radius: var(--radius);
+  flex-shrink: 0;
+  position: relative;
+  overflow: hidden;
+}
 .product-mini-card .mini-info { flex: 1; min-width: 0; }
 .product-mini-card .mini-name { font-family: var(--font-display); font-size: 0.95rem; }
 .product-mini-card .mini-price { font-size: 0.85rem; color: var(--muted); }
+
+/* ── Variante: mini-card dentro la chat (più grande, raffinata) ── */
+.product-mini-card.chat-product-card {
+  padding: 0.95rem;
+  border-radius: 10px;
+  gap: 0;
+  transition: border-color 0.2s ease, transform 0.15s ease, box-shadow 0.2s ease;
+}
+.product-mini-card.chat-product-card:hover {
+  border-color: var(--ink);
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(14, 14, 14, 0.06);
+}
+.product-mini-card.chat-product-card .mini-img {
+  width: 78px; height: 78px;
+  border-radius: 6px;
+}
+.product-mini-card.chat-product-card .mini-name {
+  font-size: 1.1rem;
+  font-style: italic;
+  line-height: 1.2;
+  margin-bottom: 3px;
+  color: var(--ink);
+}
+.product-mini-card.chat-product-card .mini-price {
+  font-size: 0.82rem;
+  color: var(--muted);
+  letter-spacing: 0.02em;
+}
+
+/* ── Citazione del consulente sotto al prodotto ──────── */
+.chat-product-reason {
+  margin-top: 0.95rem;
+  padding: 0.7rem 0.95rem 0.7rem 1rem;
+  font-family: var(--font-display);
+  font-style: italic;
+  font-size: 0.94rem;
+  line-height: 1.55;
+  color: var(--ink-soft);
+  background: var(--paper-warm);
+  border-left: 2px solid var(--accent);
+  border-radius: 0 4px 4px 0;
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+}
+
+/* ── Riga azioni elegante ────────────────────────────── */
+.chat-product-actions {
+  display: flex;
+  gap: 0.5rem;
+  margin-top: 0.95rem;
+  padding-top: 0.95rem;
+  border-top: 1px solid var(--line);
+}
+
+/* Pulsante CTA — base condivisa */
+.chat-cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  padding: 0.65rem 1rem;
+  font-family: var(--font-body);
+  font-size: 0.7rem;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  border-radius: var(--radius-pill);
+  cursor: pointer;
+  white-space: nowrap;
+  border: 1px solid transparent;
+  transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease, transform 0.15s ease;
+}
+.chat-cta svg { flex-shrink: 0; transition: transform 0.2s ease; }
+.chat-cta:active { transform: scale(0.97); }
+
+/* Primaria: outline scuro raffinato (Dettagli / Vedi scheda) */
+.chat-cta-primary {
+  flex: 1;
+  background: transparent;
+  color: var(--ink);
+  border-color: var(--ink);
+}
+.chat-cta-primary:hover { background: var(--ink); color: var(--paper); }
+.chat-cta-primary:hover svg { transform: translateX(2px); }
+
+/* Accent: pulsante d'acquisto pieno (Aggiungi) */
+.chat-cta-accent {
+  flex: 1;
+  background: var(--ink);
+  color: var(--paper);
+  border-color: var(--ink);
+}
+.chat-cta-accent:hover {
+  background: var(--accent-deep);
+  border-color: var(--accent-deep);
+}
+
+/* Ghost: icona-only, compatta ed elegante */
+.chat-cta-ghost {
+  flex: 0 0 auto;
+  width: 42px; height: 42px;
+  padding: 0;
+  background: var(--paper-warm);
+  color: var(--ink);
+  border-color: var(--line);
+}
+.chat-cta-ghost:hover {
+  background: var(--ink);
+  color: var(--paper);
+  border-color: var(--ink);
+}
+
+/* ── Typing indicator ────────────────────────────────── */
+.chat-msg.typing { display: inline-flex; gap: 4px; padding: 0.85rem 1rem; }
+.chat-msg.typing .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--muted); animation: typing 1.2s infinite ease-in-out; }
+.chat-msg.typing .dot:nth-child(2) { animation-delay: 0.2s; }
+.chat-msg.typing .dot:nth-child(3) { animation-delay: 0.4s; }
+@keyframes typing {
+  0%, 60%, 100% { transform: translateY(0); opacity: 0.4; }
+  30% { transform: translateY(-4px); opacity: 1; }
+}
+
+/* ── Mobile: chat a tutto schermo ───────────────────── */
+@media (max-width: 600px) {
+  .chat-window {
+    width: 100vw;
+    height: 100vh;
+    max-height: 100vh;
+    bottom: 0;
+    right: 0;
+    border-radius: 0;
+  }
+  .chat-fab {
+    bottom: 16px;
+    right: 16px;
+  }
+  .chat-body {
+    padding: 1.1rem;
+  }
+}
+
+/* =====================================================
+   END CHATBOT
+   ===================================================== */
 
 .loading { text-align: center; padding: 3rem 1rem; color: var(--muted); font-style: italic; font-family: var(--font-display); font-size: 1.1rem; }
 .empty { text-align: center; padding: 3rem; color: var(--muted); background: var(--paper-warm); border-radius: var(--radius); }
@@ -439,13 +721,6 @@ h3 { font-size: clamp(1.25rem, 2vw, 1.5rem); line-height: 1.2; }
 .recycle-image { text-align: center; padding: 2rem; background: var(--paper); border-radius: var(--radius); box-shadow: var(--shadow); color: var(--accent-deep); }
 @media (max-width: 800px) { .recycle-content { grid-template-columns: 1fr; gap: 2rem; } }
 
-/* Chat typing */
-.chat-msg.typing { display: inline-flex; gap: 4px; padding: 0.85rem 1rem; }
-.chat-msg.typing .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--muted); animation: typing 1.2s infinite ease-in-out; }
-.chat-msg.typing .dot:nth-child(2) { animation-delay: 0.2s; }
-.chat-msg.typing .dot:nth-child(3) { animation-delay: 0.4s; }
-@keyframes typing { 0%, 60%, 100% { transform: translateY(0); opacity: 0.4; } 30% { transform: translateY(-4px); opacity: 1; } }
-
 /* Voice search */
 .voice-search { padding: 3rem 1rem; text-align: center; display: flex; flex-direction: column; align-items: center; }
 .mic-btn { width: 96px; height: 96px; border-radius: 50%; background: var(--ink); color: var(--paper); display: inline-flex; align-items: center; justify-content: center; box-shadow: var(--shadow-lg); transition: all 0.2s; position: relative; }
@@ -497,21 +772,3 @@ h3 { font-size: clamp(1.25rem, 2vw, 1.5rem); line-height: 1.2; }
 .catalog-shop-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: clamp(1.25rem, 2.5vw, 2.25rem) clamp(1rem, 2vw, 1.5rem); }
 @media (max-width: 900px) { .catalog-shop-grid { grid-template-columns: repeat(2, 1fr); } }
 @media (max-width: 500px) { .catalog-shop-grid { grid-template-columns: 1fr; } }
-.chat-msg {
-  white-space: pre-wrap;
-  word-wrap: break-word;
-  overflow-wrap: break-word;
-  hyphens: auto;
-}
- 
-/* Le mini-card hanno testi più stretti: stesso trattamento per la reason. */
-.chat-product-reason {
-  white-space: pre-wrap;
-  overflow-wrap: break-word;
-}
- 
-/* Suggerimenti rapidi: se ne arrivano molti, vanno a capo invece di spingere
-   il pulsante "Ricomincia" fuori container. */
-.chat-suggestions {
-  flex-wrap: wrap;
-}

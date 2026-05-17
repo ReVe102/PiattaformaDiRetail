@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { api } from '../api.js';
 import { useCart } from './CartContext.jsx';
 import Bottle, { pickVariant } from './Bottle.jsx';
-import { IconChat, IconClose, IconSend } from './Icons.jsx';
+import { IconChat, IconClose, IconSend, IconArrowRight, IconCart } from './Icons.jsx';
 
 const QUICK_STARTS = [
   'Cerco un profumo per la sera',
@@ -23,16 +23,18 @@ const STAGE_LABEL = {
 };
 
 const CTA_LABEL = {
-  scopri:    'Scopri di più',
-  aggiungi:  'Aggiungi al carrello',
+  scopri:    'Dettagli',
+  aggiungi:  'Vedi scheda',
   confronta: 'Confronta',
 };
 
-// ★ Sanitizzazione difensiva del reply lato client.
-//   Se per qualunque motivo il backend dovesse inviarci un frammento di JSON
-//   (regressione futura, bug, ecc.), questo è l'ultimo argine: estraiamo il
-//   campo "reply" se presente, decodifichiamo gli escape e — se proprio il
-//   risultato sembra ancora JSON — sostituiamo con un messaggio umano.
+// ── Helper: URL completo immagini backend ─────────────────────────────────
+function getFullImageUrl(path) {
+  if (!path) return null;
+  return path.startsWith('http') ? path : `http://localhost:4100${path}`;
+}
+
+// ── Sanitizzazione difensiva del reply ────────────────────────────────────
 function decodeEscapes(s) {
   if (typeof s !== 'string') return s;
   return s
@@ -58,7 +60,6 @@ function sanitizeReplyText(text) {
   if (!text) return '';
   let s = String(text);
   s = s.replace(/```(?:json)?\s*/gi, '').replace(/```\s*$/g, '').trim();
-  // Se contiene un campo "reply": "..." prova ad estrarlo prima del fallback.
   const m = s.match(/"reply"\s*:\s*"((?:[^"\\]|\\.)*)"/);
   if (m) s = m[1];
   s = decodeEscapes(s);
@@ -68,6 +69,43 @@ function sanitizeReplyText(text) {
     return 'Dammi solo un dettaglio in più e ti suggerisco subito 2-3 fragranze: cerchi per il giorno o per la sera?';
   }
   return s;
+}
+
+// ── Foto prodotto: immagine reale + fallback Bottle SVG ───────────────────
+function ProductMiniImage({ product }) {
+  const [imgFailed, setImgFailed] = useState(false);
+  const url = getFullImageUrl(product.imageUrl);
+  const showImage = url && !imgFailed;
+
+  return (
+    <div className="mini-img" style={{
+      display: 'flex',
+      alignItems: 'center',
+      justifyContent: 'center',
+      background: 'var(--paper-warm)',
+      padding: showImage ? '5px' : '0',
+    }}>
+      {showImage ? (
+        <img
+          src={url}
+          alt={product.name}
+          onError={() => setImgFailed(true)}
+          style={{
+            width: '100%',
+            height: '100%',
+            objectFit: 'contain',
+            mixBlendMode: 'multiply',
+          }}
+        />
+      ) : (
+        <Bottle
+          swatches={product.swatches || ['#1a1a1a', '#888', '#ccc']}
+          variant={pickVariant(product.category, product.subcategory, product.badge)}
+          name={product.name}
+        />
+      )}
+    </div>
+  );
 }
 
 export default function Chatbot() {
@@ -86,7 +124,7 @@ export default function Chatbot() {
     if (open && messages.length === 0) {
       setMessages([{
         from: 'bot',
-        text: 'Ciao, sono Aria, la tua consulente olfattiva. Stai cercando qualcosa per te o per qualcun altro? E che mood hai in mente?',
+        text: 'Ciao, sono Aria, la tua consulente olfattiva e sono qui per aiutarti. Stai cercando qualcosa per te o per qualcun altro? E che mood hai in mente?',
         stage: 'accoglienza',
       }]);
     }
@@ -138,7 +176,6 @@ export default function Chatbot() {
       const elapsed = Date.now() - t0;
       if (elapsed < 700) await new Promise(r => setTimeout(r, 700 - elapsed));
 
-      // ★ Doppia sicurezza: sanitizziamo il testo prima di inserirlo nel bubble.
       const safeText = sanitizeReplyText(res.reply) || 'Ho qualche idea per te. Vuoi orientarti su una famiglia precisa?';
 
       const reply = {
@@ -218,6 +255,7 @@ export default function Chatbot() {
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem', width: '100%' }}>
                     {m.products.slice(0, 3).map(p => {
                       const cta = p._cta || 'scopri';
+                      const isAddPrimary = cta === 'aggiungi';
                       return (
                         <div
                           key={p.id}
@@ -228,14 +266,9 @@ export default function Chatbot() {
                           onKeyDown={(e) => { if (e.key === 'Enter') openProduct(p.id); }}
                           style={{ cursor: 'pointer', flexDirection: 'column', alignItems: 'stretch' }}
                         >
-                          <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'center', width: '100%' }}>
-                            <div className="mini-img">
-                              <Bottle
-                                swatches={p.swatches || ['#1a1a1a','#888','#ccc']}
-                                variant={pickVariant(p.category, p.subcategory, p.badge)}
-                                name={p.name}
-                              />
-                            </div>
+                          <div style={{ display: 'flex', gap: '0.85rem', alignItems: 'center', width: '100%' }}>
+                            <ProductMiniImage product={p} />
+
                             <div className="mini-info" style={{ flex: 1, minWidth: 0 }}>
                               <div className="mini-name italic">{p.name}</div>
                               <div className="mini-price">{p.brand} · €{Number(p.price).toFixed(0)} · {p.ml}ml</div>
@@ -248,21 +281,25 @@ export default function Chatbot() {
                             </div>
                           )}
 
+                          {/* ── Azioni eleganti con icone ── */}
                           <div className="chat-product-actions" onClick={(e) => e.stopPropagation()}>
                             <button
                               type="button"
                               className="chat-cta chat-cta-primary"
                               onClick={() => openProduct(p.id)}
                             >
-                              {cta === 'aggiungi' ? 'Vedi scheda' : (CTA_LABEL[cta] || 'Scopri di più')} →
+                              <span>{CTA_LABEL[cta] || 'Dettagli'}</span>
+                              <IconArrowRight width={14} height={14} />
                             </button>
-                            {cta === 'aggiungi' ? (
+
+                            {isAddPrimary ? (
                               <button
                                 type="button"
                                 className="chat-cta chat-cta-accent"
                                 onClick={() => addAndConfirm(p)}
                               >
-                                + Aggiungi al carrello
+                                <IconCart width={14} height={14} />
+                                <span>Aggiungi</span>
                               </button>
                             ) : (
                               <button
@@ -270,8 +307,9 @@ export default function Chatbot() {
                                 className="chat-cta chat-cta-ghost"
                                 onClick={() => addAndConfirm(p)}
                                 aria-label="Aggiungi al carrello"
+                                title="Aggiungi al carrello"
                               >
-                                + Carrello
+                                <IconCart width={15} height={15} />
                               </button>
                             )}
                           </div>
