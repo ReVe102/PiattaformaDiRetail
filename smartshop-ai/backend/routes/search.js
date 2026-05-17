@@ -197,12 +197,11 @@ router.post('/image', async (req, res) => {
 
   try {
     // 1. Pulizia base64 (rimuovi eventuale header data:image/...;base64,)
-    const base64Clean = imageBase64.includes('base64,')
-        ? imageBase64.split('base64,')[1]
-        : imageBase64;
+    const base64Clean = imageBase64.replace(/^data:image\/[a-z]+;base64,/, '');
 
-    // Determina media_type dall'header se presente
-    const mediaType = imageBase64.startsWith('data:image/png') ? 'image/png' : 'image/jpeg';
+    let mediaType = 'image/jpeg'; // default
+    if (imageBase64.startsWith('data:image/png')) mediaType = 'image/png';
+    else if (imageBase64.startsWith('data:image/webp')) mediaType = 'image/webp';
 
     // 2. Chiamata diretta all'API Anthropic con vision
     const anthropicResponse = await fetch('https://api.groq.com/openai/v1/chat/completions', {
@@ -291,18 +290,25 @@ router.post('/image', async (req, res) => {
     });
 
     results.sort((a, b) => b._score - a._score);
-    const finalResults = results.slice(0, 6);
+const finalResults = results.slice(0, 6);
 
-    if (finalResults.length > 0) {
-      console.log(`Miglior match: ${finalResults[0].name} (Score: ${finalResults[0]._score})`);
-    }
+// Soglia minima per considerare il prodotto "trovato"
+const SCORE_THRESHOLD = 30;
+const bestScore = finalResults[0]?._score || 0;
+const found = bestScore >= SCORE_THRESHOLD;
 
-    res.json({
-      mode: 'image',
-      detected_attributes: detected,
-      results: finalResults,
-      source: 'vision+clip-hybrid'
-    });
+if (finalResults.length > 0) {
+  console.log(` Miglior match: ${finalResults[0].name} (Score: ${finalResults[0]._score}) - Found: ${found}`);
+}
+
+res.json({
+  mode: 'image',
+  detected_attributes: detected,
+  results: finalResults,
+  found,
+  message: found ? null : 'Prodotto non trovato nel catalogo.',
+  source: 'vision+clip-hybrid'
+});
 
   } catch (error) {
     console.error('Errore ricerca visiva:', error.message);

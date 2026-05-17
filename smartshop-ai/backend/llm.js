@@ -1,16 +1,20 @@
 import axios from 'axios';
 
-
+// Modello di default (aprile 2026).
+// NOTA: `gemini-pro` e `gemini-1.5-flash` (senza suffisso) sono deprecati
+// e rispondono con 404 "model not found for API version v1beta".
 const DEFAULT_MODEL = 'gemini-2.5-flash';
 
 // Modelli di fallback quando il principale è in overload.
+// Ordinati dal più simile al più diverso.
 const FALLBACK_MODELS = [
-  'gemini-2.5-flash-lite',
-  'gemini-2.0-flash',
+  'gemini-2.5-flash-lite',  // più piccolo, meno richiesto
+  'gemini-2.0-flash',       // generazione precedente, ancora supportata
 ];
 
 const GEMINI_BASE_URL = 'https://generativelanguage.googleapis.com';
 
+// ─── Lettura LAZY delle env ──────────────────────────────────────────
 function getApiKey() {
   return process.env.LLM_API_KEY || process.env.GEMINI_API_KEY || '';
 }
@@ -21,8 +25,10 @@ function getBaseUrl() {
   return process.env.LLM_BASE_URL || GEMINI_BASE_URL;
 }
 
+// ─── Helper retry ────────────────────────────────────────────────────
 const sleep = (ms) => new Promise(r => setTimeout(r, ms));
 
+/** 429/500/502/503/504 + messaggi tipo "overload"/"high demand"/"try again" */
 function isRetryable(err) {
   const status = err.response?.status;
   if ([429, 500, 502, 503, 504].includes(status)) return true;
@@ -39,10 +45,13 @@ function isOverloaded(err) {
 }
 
 export const llm = {
-  isAvailable() { return !!getApiKey(); },
+  isAvailable() {
+    return !!getApiKey();
+  },
   provider() { return 'gemini'; },
   model()    { return getModel(); },
 
+  /** Diagnostica esposta da /api/health per capire lo stato del provider. */
   diagnose() {
     const key = getApiKey();
     return {
@@ -55,19 +64,13 @@ export const llm = {
     };
   },
 
-  /**
-   * @param {object} options
-   * @param {string}  [options.responseMimeType] — passa 'application/json' per forzare Gemini
-   *   a restituire JSON valido (JSON mode nativo). Elimina il rischio di output troncato/sporco.
-   */
   async chat({
     system = '',
     messages = [],
     maxTokens = 1024,
-    temperature = 0.4,
-    maxRetries = 2,
-    fallbackModels = true,
-    responseMimeType = null,
+    temperature = 0.7,
+    maxRetries = 2,        // 1 chiamata + 2 retry = 3 tentativi totali
+    fallbackModels = true, // se sovraccarico, prova un modello alternativo
   } = {}) {
     if (!this.isAvailable()) {
       const e = new Error('LLM non disponibile: LLM_API_KEY mancante in .env');
@@ -76,8 +79,9 @@ export const llm = {
     }
 
     const callOnce = (modelOverride) =>
-      callGemini({ system, messages, maxTokens, temperature, modelOverride, responseMimeType });
+      callGemini({ system, messages, maxTokens, temperature, modelOverride });
 
+    // Tentativo principale + retry con backoff esponenziale
     let lastErr;
     for (let attempt = 0; attempt <= maxRetries; attempt++) {
       try {
@@ -85,15 +89,16 @@ export const llm = {
       } catch (err) {
         lastErr = err;
         if (!isRetryable(err) || attempt === maxRetries) break;
-        const delayMs = 1000 * Math.pow(2, attempt);
+        const delayMs = 1000 * Math.pow(2, attempt); // 1s, 2s, 4s
         console.warn(`[llm] tentativo ${attempt + 1} fallito (${err.response?.status || err.code}), retry tra ${delayMs}ms`);
         await sleep(delayMs);
       }
     }
 
+    // Se è ancora overload, prova un modello alternativo
     if (fallbackModels && isOverloaded(lastErr)) {
       for (const altModel of FALLBACK_MODELS) {
-        if (altModel === getModel()) continue;
+        if (altModel === getModel()) continue; // skip se è già il principale
         try {
           console.warn(`[llm] modello principale in overload, provo fallback: ${altModel}`);
           return await callOnce(altModel);
@@ -107,7 +112,7 @@ export const llm = {
   },
 };
 
-async function callGemini({ system, messages, maxTokens, temperature, modelOverride, responseMimeType }) {
+async function callGemini({ system, messages, maxTokens, temperature, modelOverride }) {
   const model = modelOverride || getModel();
   const url = getBaseUrl() + '/v1beta/models/' + encodeURIComponent(model) + ':generateContent';
 
@@ -115,14 +120,7 @@ async function callGemini({ system, messages, maxTokens, temperature, modelOverr
     role: m.role === 'assistant' ? 'model' : 'user',
     parts: [{ text: m.content }],
   }));
-
-  const generationConfig = { maxOutputTokens: maxTokens, temperature };
-  // JSON mode nativo: Gemini garantisce JSON sintatticamente valido.
-  if (responseMimeType) {
-    generationConfig.responseMimeType = responseMimeType;
-  }
-
-  const body = { contents, generationConfig };
+  const body = { contents, generationConfig: { maxOutputTokens: maxTokens, temperature } };
   if (system) body.systemInstruction = { parts: [{ text: system }] };
 
   const res = await axios.post(url, body, {
@@ -134,8 +132,7 @@ async function callGemini({ system, messages, maxTokens, temperature, modelOverr
   });
 
   const text = res.data.candidates?.[0]?.content?.parts?.map(p => p.text || '').join('').trim() || '';
-  const finishReason = res.data.candidates?.[0]?.finishReason || null;
-  return { text, provider: 'gemini', model, finishReason, raw: res.data, usage: res.data.usageMetadata };
+  return { text, provider: 'gemini', model, raw: res.data, usage: res.data.usageMetadata };
 }
 
 function enrichError(err, model) {
@@ -151,6 +148,7 @@ function enrichError(err, model) {
     code = 'model_not_found';
     out = new Error(
       `Gemini: modello "${model}" non trovato (404). ` +
+      `I nomi "gemini-pro" e "gemini-1.5-flash" sono deprecati. ` +
       `Usa LLM_MODEL=gemini-2.5-flash (consigliato) oppure gemini-2.5-pro.`
     );
   } else if (status === 503 || isOverloaded(err)) {

@@ -59,6 +59,27 @@ function useSpeechRecognition() {
   return { supported, listening, transcript, error, start, stop, setTranscript };
 }
 
+function resizeAndConvertToJpeg(dataUrl) {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.onload = () => {
+      const canvas = document.createElement('canvas');
+      const maxSize = 800;
+      let w = img.width, h = img.height;
+      if (w > maxSize || h > maxSize) {
+        if (w > h) { h = Math.round(h * maxSize / w); w = maxSize; }
+        else { w = Math.round(w * maxSize / h); h = maxSize; }
+      }
+      canvas.width = w;
+      canvas.height = h;
+      canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+      resolve(canvas.toDataURL('image/jpeg', 0.85));
+    };
+    img.src = dataUrl;
+  });
+}
+
+
 function extractDominantColors(imgEl) {
   const canvas = document.createElement('canvas');
   const w = 80, h = 80;
@@ -112,6 +133,8 @@ export default function Search() {
   const [imagePreview, setImagePreview] = useState(null);
   const [imageColors, setImageColors] = useState([]);
   const fileInputRef = useRef(null);
+  const [found, setFound] = useState(true);
+  const [foundMessage, setFoundMessage] = useState(null);
 
   const speech = useSpeechRecognition();
 
@@ -127,35 +150,47 @@ export default function Search() {
     setResults(null);
     setIntent(null);
     try {
-      let res;
-      if (mode === 'text') res = await api.searchText(text);
-      else if (mode === 'voice') res = await api.searchVoice(text);
-      else if (mode === 'describe') res = await api.searchDescribe(text);
-      else if (mode === 'image') {
-        const colorDesc = describeColors(imageColors);
-        res = await api.searchImage({ imageBase64: imagePreview, description: text || colorDesc, hint: colorDesc, colors: imageColors });
-      }
-      setResults(res.results || res.items || []);
-      setIntent(res.intent || res.detected_attributes || res.parsed || null);
-    } catch (err) {
-      setResults([]);
-    } finally {
-      setLoading(false);
-    }
+  let res;
+  if (mode === 'text') res = await api.searchText(text);
+  else if (mode === 'voice') res = await api.searchVoice(text);
+  else if (mode === 'describe') res = await api.searchDescribe(text);
+  else if (mode === 'image') {
+    const colorDesc = describeColors(imageColors);
+    res = await api.searchImage({ imageBase64: imagePreview, description: text || colorDesc, hint: colorDesc, colors: imageColors });
+  }
+  setResults(res.results || res.items || []);
+  setIntent(res.intent || res.detected_attributes || res.parsed || null);
+  if (mode === 'image') {
+    setFound(res.found ?? true);
+    setFoundMessage(res.message || null);
+
+    if (res.found && res.results?.length > 0) {
+    navigate(`/product/${res.results[0].id}`);
+    return;
+  }
+
+  }
+} catch (err) {
+  setResults([]);
+}finally{
+  setLoading(false);
+}
   };
 
   const handleFile = (file) => {
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = (ev) => {
-      const dataUrl = ev.target.result;
-      setImagePreview(dataUrl);
-      const img = new Image();
-      img.onload = () => setImageColors(extractDominantColors(img));
-      img.src = dataUrl;
-    };
-    reader.readAsDataURL(file);
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = async (ev) => {
+    const dataUrl = ev.target.result;
+    // Converti sempre in JPEG
+    const jpegUrl = await resizeAndConvertToJpeg(dataUrl);
+    setImagePreview(jpegUrl);
+    const img = new Image();
+    img.onload = () => setImageColors(extractDominantColors(img));
+    img.src = jpegUrl;
   };
+  reader.readAsDataURL(file);
+};
 
   const onFileChange = (e) => { const f = e.target.files?.[0]; if (f) handleFile(f); };
   const onDrop = (e) => { e.preventDefault(); const f = e.dataTransfer?.files?.[0]; if (f) handleFile(f); };
@@ -243,7 +278,14 @@ export default function Search() {
                   <div className="image-preview-wrap">
                     <div className="image-preview">
                       <img src={imagePreview} alt="Anteprima" />
-                      <button className="img-close" onClick={() => { setImagePreview(null); setImageColors([]); }} aria-label="Rimuovi">
+                      <button className="img-close" onClick={() => { 
+                        setImagePreview(null); 
+                        setImageColors([]);
+                        setResults(null);
+                        setIntent(null);
+                        setFound(true);
+                        setFoundMessage(null);
+                      }} aria-label="Rimuovi">
                         <IconClose />
                       </button>
                     </div>
@@ -304,12 +346,27 @@ export default function Search() {
             </div>
         )}
 
+        {results && mode === 'image' && !found && (
+          <div style={{
+            background: 'var(--paper-warm)',
+            border: '1px solid var(--line)',
+            borderRadius: 'var(--radius)',
+            padding: '1rem 1.5rem',
+            marginBottom: '1.5rem',
+            fontSize: '0.92rem',
+            color: 'var(--ink-soft)',
+            fontStyle: 'italic',
+            fontFamily: 'var(--font-display)'
+          }}>
+            {foundMessage}
+          </div>
+        )}
         {results && results.length > 0 && (
             <section className="section">
               <div className="section-header">
                 <div className="title-block">
                   <span className="eyebrow">{results.length} risultati trovati</span>
-                  <h2 className="italic">Fragranze Corrispondenti</h2>
+                  <h2 className="italic">Fragranze Consigliate</h2>
                 </div>
               </div>
               <div className="product-grid">
@@ -321,6 +378,8 @@ export default function Search() {
         {results && results.length === 0 && !loading && (
             <div className="empty mt-4">Nessun prodotto corrispondente trovato. Prova con un altro brand.</div>
         )}
+
+        
       </div>
   );
 }

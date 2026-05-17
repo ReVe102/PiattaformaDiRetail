@@ -50,7 +50,8 @@ export default function ProductCard({ product, onClick }) {
                             height: '100%',
                             objectFit: 'contain',
                             padding: '1rem',
-                            mixBlendMode: 'multiply'
+                            mixBlendMode: 'multiply',
+                            filter: 'contrast(1.1) brightness(1.05)'
                         }}
                         onError={(e) => {
                             // Se l'immagine non viene trovata sul server, non mostriamo un'icona rotta
