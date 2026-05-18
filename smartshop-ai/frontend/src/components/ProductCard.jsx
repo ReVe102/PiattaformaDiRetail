@@ -8,8 +8,6 @@ export default function ProductCard({ product, onClick }) {
     const { add } = useCart();
 
     // DETERMINAZIONE SORGENTE IMMAGINE
-    // 1. Puntiamo a product.imageUrl (come definito nel tuo JSON/MongoDB)
-    // 2. Se è un percorso locale, aggiungiamo l'indirizzo del backend (porta 4100)
     const imageSource = product.imageUrl
         ? (product.imageUrl.startsWith('http')
             ? product.imageUrl
@@ -35,8 +33,34 @@ export default function ProductCard({ product, onClick }) {
 
     return (
         <div className="product-card" onClick={onClick} role={onClick ? 'button' : undefined}>
+            {/* BADGE STATICI A SINISTRA */}
             {product.badge && (
                 <span className={`badge ${badgeClass || ''}`}>{product.badge}</span>
+            )}
+
+            {product.avg_rating >= 4.7 && (
+                <span className="badge gold" style={{ top: '0.85rem', left: product.badge ? '7rem' : '0.85rem' }}>
+                     ★ Amato
+                </span>
+            )}
+
+            {/* === BADGE DINAMICO DI TENDENZA (POSIZIONATO IN ALTO A DESTRA) === */}
+            {product.isTrending && (
+                <span className="badge" style={{ 
+                    top: '0.85rem', 
+                    right: '0.85rem', 
+                    left: 'auto', // Sovrascrive il posizionamento standard a sinistra dei CSS globali
+                    background: '#000000', 
+                    color: '#ffffff',
+                    fontWeight: 'bold',
+                    letterSpacing: '0.08em',
+                    textTransform: 'uppercase',
+                    fontSize: '0.65rem',
+                    padding: '0.3rem 0.6rem',
+                    borderRadius: '2px'
+                }}>
+                    Di Tendenza
+                </span>
             )}
 
             <div className="product-image">
@@ -54,7 +78,6 @@ export default function ProductCard({ product, onClick }) {
                             filter: 'contrast(1.1) brightness(1.05)'
                         }}
                         onError={(e) => {
-                            // Se l'immagine non viene trovata sul server, non mostriamo un'icona rotta
                             e.target.style.display = 'none';
                         }}
                     />

@@ -1,20 +1,352 @@
 [
-  {"id": "r001", "productId": "p001", "userId": "u001", "rating": 5, "date": "2025-12-10", "text": "Nuit Bohème è il mio profumo distintivo. La scia di ambra e cuoio mi accompagna tutta la sera, ricevo complimenti ogni volta. La bottiglia è un'opera d'arte."},
-  {"id": "r002", "productId": "p001", "userId": "u003", "rating": 4, "date": "2025-11-22", "text": "Profumo bellissimo e molto persistente. L'apertura è un po' aggressiva sulla mia pelle ma dopo un'ora diventa magico. Ottimo per le serate fredde."},
-  {"id": "r003", "productId": "p001", "userId": "u002", "rating": 3, "date": "2026-01-05", "text": "Profumo di qualità ma molto invasivo per il mio gusto. Non lo userei in ufficio. Resta una scia importante per ore."},
-  {"id": "r004", "productId": "p002", "userId": "u002", "rating": 5, "date": "2026-02-14", "text": "Verde Mediterraneo è la mia estate. Mi ricorda le vacanze a Capri. Pulito, fresco, mai stucchevole. Lo rispruzzo a metà giornata, persistenza media."},
-  {"id": "r005", "productId": "p002", "userId": "u004", "rating": 4, "date": "2026-03-01", "text": "Bellissima apertura agrumata, foglie di fico riconoscibili. La persistenza è il limite, dura 4-5 ore sulla mia pelle."},
-  {"id": "r006", "productId": "p003", "userId": "u003", "rating": 5, "date": "2025-10-11", "text": "Iris Sussurrato è poesia liquida. L'iris è davvero polveroso, elegante, mai banale. È diventato la mia pelle. Sandalo e cipria lo rendono indimenticabile."},
-  {"id": "r007", "productId": "p003", "userId": "u001", "rating": 4, "date": "2026-01-20", "text": "Iris molto raffinato e delicato. Persistenza buona ma proiezione contenuta, lo sento solo io dopo qualche ora. Per chi ama profumi intimi."},
-  {"id": "r008", "productId": "p004", "userId": "u004", "rating": 5, "date": "2025-12-28", "text": "Vetiver Norreno è il mio profumo da ufficio. Discreto ma presente, mai banale. Il vetiver di Haiti è autentico, nessuna nota chimica. Persistenza eccellente."},
-  {"id": "r009", "productId": "p004", "userId": "u002", "rating": 4, "date": "2026-02-05", "text": "Profumo molto bilanciato. L'apertura agrumata è classica ma il fondo di muschio di quercia è ricco. Ottimo rapporto qualità prezzo."},
-  {"id": "r010", "productId": "p005", "userId": "u003", "rating": 4, "date": "2026-03-15", "text": "Tubereuse Vellutata è davvero narcotico, tuberosa carnosa come prometteva. Forse un filo troppo intenso per il giorno, ma magico la sera."},
-  {"id": "r011", "productId": "p005", "userId": "u001", "rating": 5, "date": "2026-02-20", "text": "Profumo da diva. La pesca lo rende meno aggressivo della tipica tuberosa. Persistenza 10+ ore. Edizione limitata da custodire."},
-  {"id": "r012", "productId": "p007", "userId": "u004", "rating": 5, "date": "2026-03-22", "text": "Caffè Arabica è il profumo perfetto per l'inverno. Caffè vero, cardamomo riconoscibile. Mi ricorda i caffè a Istanbul. Lo amo."},
-  {"id": "r013", "productId": "p007", "userId": "u002", "rating": 4, "date": "2026-01-30", "text": "Gourmand fatto bene, non zuccheroso. Caffè e cacao bilanciati, niente vaniglia stucchevole. La persistenza è ottima."},
-  {"id": "r014", "productId": "p009", "userId": "u001", "rating": 5, "date": "2026-03-05", "text": "Cuoio del Sud è un capolavoro. Il cuoio è autentico, tabacco di Cuba palpabile. Edizione limitata che mi sono regalata, vale ogni euro."},
-  {"id": "r015", "productId": "p008", "userId": "u003", "rating": 5, "date": "2026-02-10", "text": "Rosa Damascena è la rosa più realistica che abbia mai provato. Petali freschi appena raccolti, il litchi la rende moderna. Persistenza perfetta."},
-  {"id": "r016", "productId": "p011", "userId": "u004", "rating": 4, "date": "2026-01-15", "text": "Patchouli puro per veri appassionati. All'inizio terroso e umido, dopo 2 ore diventa magico. Non per tutti i gusti, per me iconico."},
-  {"id": "r017", "productId": "p013", "userId": "u003", "rating": 4, "date": "2026-02-28", "text": "Vaniglia Bourbon è un abbraccio. Non è la solita vaniglia banale, l'iris la rende elegante. Calda e sofisticata."},
-  {"id": "r018", "productId": "p015", "userId": "u001", "rating": 5, "date": "2025-12-05", "text": "Oud Notturno è semplicemente perfetto. Una goccia dura tutta la sera, l'oud cambogiano è autentico, rosa Taif riconoscibile. Investimento totale."}
+  {
+    "id": "r001",
+    "productId": "p001",
+    "rating": 5,
+    "text": "Chanel N°5 è semplicemente immortale. La scia floreale è raffinata e persistente, ricevo complimenti ovunque vado. Un capolavoro assoluto della profumeria.",
+    "date": "2026-01-15"
+  },
+  {
+    "id": "r002",
+    "productId": "p001",
+    "rating": 3,
+    "text": "Classico indiscusso ma forse troppo legato a un'altra epoca. La persistenza è discreta, non eccezionale per il prezzo. Mi aspettavo qualcosa di più memorabile.",
+    "date": "2026-02-03"
+  },
+  {
+    "id": "r003",
+    "productId": "p001",
+    "rating": 2,
+    "text": "Delusa. Troppo pesante e aggressivo per i miei gusti. Svanisce dopo poche ore e lascia una scia stucchevole. Non lo riacquisterei a questo prezzo.",
+    "date": "2026-02-20"
+  },
+  {
+    "id": "r004",
+    "productId": "p002",
+    "rating": 5,
+    "text": "Sauvage è il profumo maschile perfetto. Fresco, elegante, persistente. Lo indosso ogni giorno e ricevo complimenti costanti. Investimento eccellente.",
+    "date": "2026-01-10"
+  },
+  {
+    "id": "r005",
+    "productId": "p002",
+    "rating": 4,
+    "text": "Ottimo profumo, fresco e piacevole. La persistenza è buona, dura tutto il giorno. Forse un po' comune ormai, lo hanno tutti, ma rimane una scelta sicura.",
+    "date": "2026-02-14"
+  },
+  {
+    "id": "r006",
+    "productId": "p002",
+    "rating": 2,
+    "text": "Troppo invasivo e chimico. La scia è aggressiva e non si integra bene con la mia pelle. Dopo due ore diventa quasi sgradevole. Deluso dalle aspettative.",
+    "date": "2026-03-01"
+  },
+  {
+    "id": "r007",
+    "productId": "p003",
+    "rating": 5,
+    "text": "Acqua di Giò mi riporta ogni volta alle vacanze in Sicilia. Fresco, mediterraneo, mai stucchevole. Persistenza media ma la qualità è incredibile.",
+    "date": "2026-01-20"
+  },
+  {
+    "id": "r008",
+    "productId": "p003",
+    "rating": 4,
+    "text": "Bellissima apertura agrumata, note marine riconoscibili. La persistenza è il limite, dura 4-5 ore sulla mia pelle. Per l'estate rimane imbattibile.",
+    "date": "2026-03-01"
+  },
+  {
+    "id": "r009",
+    "productId": "p003",
+    "rating": 3,
+    "text": "Profumo discreto e pulito, nella media dei freschi estivi. Niente di memorabile ma piacevole da indossare. Il prezzo è giustificato ma non di più.",
+    "date": "2026-03-15"
+  },
+  {
+    "id": "r010",
+    "productId": "p004",
+    "rating": 5,
+    "text": "Black Orchid è pura seduzione. Misterioso, avvolgente, persistente per ore. Lo indosso nelle serate speciali e lascia sempre un'impressione indimenticabile.",
+    "date": "2026-01-25"
+  },
+  {
+    "id": "r011",
+    "productId": "p004",
+    "rating": 2,
+    "text": "Troppo pesante e stucchevole per i miei gusti. La scia è eccessivamente invasiva, quasi soffocante. Non riesco a portarlo senza mal di testa.",
+    "date": "2026-02-10"
+  },
+  {
+    "id": "r012",
+    "productId": "p004",
+    "rating": 4,
+    "text": "Profumo di lusso autentico. Le note di orchidea e patchouli sono sofisticate e ben bilanciate. Forse non adatto a tutti ma per chi ama l'orientale è magnifico.",
+    "date": "2026-03-05"
+  },
+  {
+    "id": "r013",
+    "productId": "p005",
+    "rating": 5,
+    "text": "Terre d'Hermès è eleganza allo stato puro. Il vetiver e il cedro sono meravigliosi, persistenti e raffinati. Un profumo da uomo vero, sofisticato e discreto.",
+    "date": "2026-01-18"
+  },
+  {
+    "id": "r014",
+    "productId": "p005",
+    "rating": 4,
+    "text": "Ottimo profumo legnoso, qualità delle materie prime eccellente. La persistenza è soddisfacente. Perfetto per l'ufficio, elegante senza essere invadente.",
+    "date": "2026-02-22"
+  },
+  {
+    "id": "r015",
+    "productId": "p005",
+    "rating": 3,
+    "text": "Profumo classico e nella media. La scia è discreta forse troppo. Mi aspettavo più carattere per il prezzo. Non male ma non memorabile.",
+    "date": "2026-03-10"
+  },
+  {
+    "id": "r016",
+    "productId": "p006",
+    "rating": 5,
+    "text": "Baccarat Rouge 540 è un capolavoro assoluto. La scia ambrata e legnosa è incredibile, persistente per oltre 12 ore. Vale ogni centesimo, un investimento di lusso.",
+    "date": "2026-01-05"
+  },
+  {
+    "id": "r017",
+    "productId": "p006",
+    "rating": 5,
+    "text": "Magnifico, avvolgente, sofisticato. Le note di zafferano e ambra sono perfettamente bilanciate. Ricevo complimenti ogni volta che lo indosso. Capolavoro.",
+    "date": "2026-02-08"
+  },
+  {
+    "id": "r018",
+    "productId": "p006",
+    "rating": 2,
+    "text": "Delusa. Troppo dolce e stucchevole per i miei gusti. La scia è invasiva e non si integra con la mia pelle. Per questo prezzo mi aspettavo qualcosa di più.",
+    "date": "2026-03-20"
+  },
+  {
+    "id": "r019",
+    "productId": "p007",
+    "rating": 5,
+    "text": "Angel è iconico e rivoluzionario. Le note gourmand di patchouli e cioccolato sono meravigliose. Persistente tutta la notte, perfetto per le serate speciali.",
+    "date": "2026-01-30"
+  },
+  {
+    "id": "r020",
+    "productId": "p007",
+    "rating": 2,
+    "text": "Troppo dolce e stucchevole, quasi nauseante. La scia è eccessivamente invasiva. Non riesco a portarlo senza sentirmi sopraffatta. Non fa per me.",
+    "date": "2026-02-15"
+  },
+  {
+    "id": "r021",
+    "productId": "p007",
+    "rating": 3,
+    "text": "Profumo particolare e divisivo. Chi lo ama lo adora, chi non lo sopporta lo odia. Io sono nel mezzo. Persistente ma forse troppo intenso per l'uso quotidiano.",
+    "date": "2026-03-08"
+  },
+  {
+    "id": "r022",
+    "productId": "p008",
+    "rating": 5,
+    "text": "Aventus è il re dei profumi maschili. La nota di ananas e betulla è distintiva, elegante, persistente. Un capolavoro che definisce chi lo indossa.",
+    "date": "2026-01-12"
+  },
+  {
+    "id": "r023",
+    "productId": "p008",
+    "rating": 5,
+    "text": "Incredibile. La qualità delle materie prime è autentica e lussuosa. La persistenza è eccellente, dura oltre 8 ore. Investimento premium che vale ogni euro.",
+    "date": "2026-02-05"
+  },
+  {
+    "id": "r024",
+    "productId": "p008",
+    "rating": 3,
+    "text": "Buon profumo ma forse sopravvalutato. La scia è piacevole ma non giustifica il prezzo elevato. Esistono alternative valide a metà prezzo.",
+    "date": "2026-03-12"
+  },
+  {
+    "id": "r025",
+    "productId": "p009",
+    "rating": 5,
+    "text": "La Vie Est Belle è gioia allo stato puro. Dolce, romantico, avvolgente. La scia di iris e vaniglia è meravigliosa. Lo adoro ogni giorno.",
+    "date": "2026-01-22"
+  },
+  {
+    "id": "r026",
+    "productId": "p009",
+    "rating": 4,
+    "text": "Bellissimo profumo femminile, piacevole e soddisfacente. La persistenza è ottima. Forse un po' comune ma rimane una scelta eccellente per ogni occasione.",
+    "date": "2026-02-18"
+  },
+  {
+    "id": "r027",
+    "productId": "p009",
+    "rating": 2,
+    "text": "Troppo dolce e stucchevole. Svanisce dopo poche ore lasciando una scia sintetica. Delusa per il prezzo pagato. Non corrisponde alle aspettative.",
+    "date": "2026-03-25"
+  },
+  {
+    "id": "r028",
+    "productId": "p010",
+    "rating": 5,
+    "text": "Tobacco Vanille è opulenza pura. Caldo, avvolgente, lussuoso. La vaniglia e il tabacco sono perfettamente bilanciati. Persistente per ore, un capolavoro invernale.",
+    "date": "2026-01-08"
+  },
+  {
+    "id": "r029",
+    "productId": "p010",
+    "rating": 4,
+    "text": "Profumo sofisticato e raffinato. Le note di tabacco e cacao sono eccellenti. Ottimo per le serate invernali. La persistenza è soddisfacente.",
+    "date": "2026-02-28"
+  },
+  {
+    "id": "r030",
+    "productId": "p010",
+    "rating": 2,
+    "text": "Troppo pesante e stucchevole per me. La scia è eccessiva e invasiva. Non riesco a portarlo in ambienti chiusi. Non fa per i miei gusti.",
+    "date": "2026-03-18"
+  },
+  {
+    "id": "r031",
+    "productId": "p011",
+    "rating": 5,
+    "text": "Bleu de Chanel è eleganza moderna. Fresco, legnoso, persistente. Lo indosso ogni giorno e ricevo complimenti costanti. Eccellente in ogni stagione.",
+    "date": "2026-01-28"
+  },
+  {
+    "id": "r032",
+    "productId": "p011",
+    "rating": 3,
+    "text": "Profumo nella media dei freschi legnosi. Discreto e pulito ma niente di memorabile. La persistenza è standard. Buona qualità ma non distintivo.",
+    "date": "2026-02-25"
+  },
+  {
+    "id": "r033",
+    "productId": "p012",
+    "rating": 5,
+    "text": "Light Blue è la mia estate in flacone. Fresco, agrumato, mediterraneo. Persistenza media ma la freschezza è incredibile. Perfetto per le vacanze.",
+    "date": "2026-01-16"
+  },
+  {
+    "id": "r034",
+    "productId": "p012",
+    "rating": 2,
+    "text": "Svanisce dopo un'ora, quasi inutile. Per il prezzo mi aspettavo maggiore persistenza. La scia è quasi inesistente. Deluso, non lo riacquisterei.",
+    "date": "2026-03-02"
+  },
+  {
+    "id": "r035",
+    "productId": "p013",
+    "rating": 5,
+    "text": "Olympéa è seducente e sofisticata. La vaniglia salata è incredibile, mai sentita prima. Persistente e avvolgente. Lo adoro per le serate romantiche.",
+    "date": "2026-02-01"
+  },
+  {
+    "id": "r036",
+    "productId": "p013",
+    "rating": 4,
+    "text": "Profumo femminile eccellente. La nota di sale e vaniglia è originale e raffinata. Soddisfatta dell'acquisto, ottima persistenza e sillage discreto.",
+    "date": "2026-03-14"
+  },
+  {
+    "id": "r037",
+    "productId": "p014",
+    "rating": 5,
+    "text": "1 Million è audace e magnetico. Le note speziate e il cuoio sono magnifici. Persistente tutta la serata, ricevo complimenti ogni volta. Capolavoro.",
+    "date": "2026-01-19"
+  },
+  {
+    "id": "r038",
+    "productId": "p014",
+    "rating": 2,
+    "text": "Troppo aggressivo e sintetico. La scia è invasiva e non si integra bene. Dopo due ore diventa quasi chimico. Deluso, mi aspettavo meglio.",
+    "date": "2026-02-26"
+  },
+  {
+    "id": "r039",
+    "productId": "p015",
+    "rating": 5,
+    "text": "Good Girl è la mia firma olfattiva. Il gelsomino e il cacao sono meravigliosi e sofisticati. Persistente per tutta la serata. Lo adoro, un capolavoro femminile.",
+    "date": "2026-01-24"
+  },
+  {
+    "id": "r040",
+    "productId": "p015",
+    "rating": 3,
+    "text": "Profumo piacevole ma forse troppo dolce per l'uso quotidiano. La persistenza è discreta. Il flacone è bellissimo ma il profumo è nella media.",
+    "date": "2026-03-06"
+  },
+  {
+    "id": "r041",
+    "productId": "p016",
+    "rating": 5,
+    "text": "Flowerbomb è un'esplosione di gioia. Le note floreali sono meravigliose e persistenti. Avvolgente, romantico, sofisticato. Lo adoro, ricevo complimenti ovunque.",
+    "date": "2026-02-06"
+  },
+  {
+    "id": "r042",
+    "productId": "p016",
+    "rating": 4,
+    "text": "Eccellente profumo floreale, qualità delle materie prime ottima. La rosa e il gelsomino sono magnifici. Soddisfatta, persistenza superiore alle aspettative.",
+    "date": "2026-03-16"
+  },
+  {
+    "id": "r043",
+    "productId": "p017",
+    "rating": 5,
+    "text": "Oud Wood è esotico e misterioso. L'oud cambogiano è autentico e incredibile. Persistente per oltre 10 ore. Un investimento di lusso che vale ogni centesimo.",
+    "date": "2026-01-26"
+  },
+  {
+    "id": "r044",
+    "productId": "p017",
+    "rating": 2,
+    "text": "Troppo pesante e invasivo. L'oud è eccessivo e non si integra bene con la mia pelle. La scia è soffocante in ambienti chiusi. Non fa per me.",
+    "date": "2026-02-20"
+  },
+  {
+    "id": "r045",
+    "productId": "p018",
+    "rating": 5,
+    "text": "Sì di Armani è femminilità moderna. Il ribes nero e la rosa maggio sono meravigliosi e raffinati. Persistente e avvolgente. Perfetto per ogni occasione.",
+    "date": "2026-01-14"
+  },
+  {
+    "id": "r046",
+    "productId": "p018",
+    "rating": 4,
+    "text": "Ottimo profumo floreale, elegante e sofisticato. La qualità è eccellente. Soddisfatta dell'acquisto, persistenza buona e sillage discreto e raffinato.",
+    "date": "2026-03-04"
+  },
+  {
+    "id": "r047",
+    "productId": "p019",
+    "rating": 5,
+    "text": "Libre è libertà in un flacone. La lavanda e i fiori d'arancio sono magnifici e audaci. Persistente per ore. Lo adoro, distintivo e meraviglioso.",
+    "date": "2026-02-12"
+  },
+  {
+    "id": "r048",
+    "productId": "p019",
+    "rating": 3,
+    "text": "Profumo interessante ma divisivo. La lavanda è dominante forse troppo. La persistenza è nella media. Piacevole ma non memorabile per il prezzo.",
+    "date": "2026-03-22"
+  },
+  {
+    "id": "r049",
+    "productId": "p020",
+    "rating": 5,
+    "text": "Dior Homme è eleganza sobria e raffinata. L'iris e il cuoio sono sofisticati e distintivi. Persistente e discreto. Un capolavoro per l'uomo moderno.",
+    "date": "2026-01-30"
+  },
+  {
+    "id": "r050",
+    "productId": "p020",
+    "rating": 4,
+    "text": "Eccellente profumo maschile, qualità delle materie prime ottima. L'iris è meraviglioso. Soddisfatto dell'acquisto. Persistenza superiore alle aspettative.",
+    "date": "2026-03-10"
+  }
 ]

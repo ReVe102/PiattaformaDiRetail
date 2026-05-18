@@ -60,12 +60,29 @@ function extractIntent(query) {
   return intent;
 }
 
+// === INTERCETTAZIONE LOGICA DI TRACCIAMENTO PAROLE ===
+function trackLiveQuery(text) {
+  if (!text || !text.trim()) return;
+  const searchText = text.trim().toLowerCase();
+  
+  // Tracciamo solo se la ricerca non è un papiro (massimo 5 parole)
+  if (searchText.split(/\s+/).length <= 5) {
+    const cleanKeyword = searchText.replace(/[.,\/#!$%\^&\*;:{}=\-_`~()]/g, "").trim();
+    if (cleanKeyword) {
+      Cache.keywordTracker = Cache.keywordTracker || {};
+      Cache.keywordTracker[cleanKeyword] = (Cache.keywordTracker[cleanKeyword] || 0) + 1;
+      console.log(`[KEYWORD TRACCIATA LIVE] Query: "${cleanKeyword}" | Totale: ${Cache.keywordTracker[cleanKeyword]}`);
+    }
+  }
+}
+
 router.post('/text', async (req, res) => {
   const { query = '' } = req.body;
   if (!query.trim()) return res.status(400).json({ error: 'query vuota' });
 
   const queryLower = query.toLowerCase().trim();
 
+  // 1. Calcoliamo prima i risultati della ricerca nel catalogo
   const results = DB.products
       .map(p => {
         const nameLower = p.name.toLowerCase();
@@ -84,6 +101,13 @@ router.post('/text', async (req, res) => {
       .sort((a, b) => b._score - a._score)
       .slice(0, 10);
 
+  // === 2. FILTRO DI SICUREZZA: TRACCIAMO LA PAROLA SOLO SE CI SONO PRODOTTI TROVATI ===
+  if (results.length > 0) {
+    trackLiveQuery(query);
+  } else {
+    console.log(`[SEARCH ANALYSIS] Ricerca vuota per "${queryLower}" - Non salvata nei Trend.`);
+  }
+
   res.json({ mode: 'text', query, results, source: 'name-brand-search' });
 });
 
@@ -91,6 +115,9 @@ router.post('/text', async (req, res) => {
 router.post('/voice', async (req, res) => {
   const { transcript = '' } = req.body;
   if (!transcript) return res.status(400).json({ error: 'nessun transcript fornito' });
+
+  // === ATTIVAZIONE INTEGRATA: TRACCIAMENTO LIVE RICERCA VOCALE ===
+  trackLiveQuery(transcript);
 
   const intent = extractIntent(transcript);
   const results = DB.products
@@ -110,6 +137,9 @@ router.post('/voice', async (req, res) => {
 router.post('/describe', async (req, res) => {
   const { description = '' } = req.body;
   if (!description.trim()) return res.status(400).json({ error: 'descrizione vuota' });
+
+  // === ATTIVAZIONE INTEGRATA: TRACCIAMENTO LIVE STRUTTURA LIBERA ===
+  trackLiveQuery(description);
 
   try {
     // Groq interpreta la descrizione libera dell'utente

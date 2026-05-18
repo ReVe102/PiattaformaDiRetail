@@ -71,6 +71,15 @@ async function main() {
         console.log("Salvataggio in MongoDB...");
         await productsCollection.deleteMany({});
         await productsCollection.insertMany(profumi);
+        
+        console.log("📄 Lettura del file recensioni...");
+        const rawReviews = fs.readFileSync('./data/reviews.json', 'utf-8'); // Verifica se si chiama review.json o reviews.json
+        const recensioni = JSON.parse(rawReviews);
+        
+        console.log(`🔍 Trovate ${recensioni.length} recensioni. Salvataggio in MongoDB...`);
+        const reviewsCollection = db.collection('reviews');
+        await reviewsCollection.deleteMany({});
+        await reviewsCollection.insertMany(recensioni);
 
         console.log("FINITO! Tutto salvato su MongoDB con vettori AI.");
     } catch (err) {

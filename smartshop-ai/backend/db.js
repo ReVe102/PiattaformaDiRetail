@@ -12,10 +12,12 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 let client = null;
 let db = null;
 
+// === INIZIALIZZAZIONE DELLA CACHE CONDIVISA ===
 export const Cache = {
   products: [],
   reviews: [],
   users: [],
+  keywordTracker: {}, // <-- AGGIUNTO QUI: Il dizionario centralizzato in RAM per la Search Analysis
   loadedAt: 0,
 };
 

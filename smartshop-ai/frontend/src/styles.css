@@ -179,6 +179,22 @@ h3 { font-size: clamp(1.25rem, 2vw, 1.5rem); line-height: 1.2; }
 .btn-primary:hover { background: var(--ink-soft); color: var(--paper); transform: translateY(-1px); }
 .btn-outline { background: transparent; color: var(--ink); }
 .btn-outline:hover { background: var(--ink); color: var(--paper); }
+.sentiment-link {
+  background: transparent !important;
+  border: none !important;
+  color: #ffffff !important;
+  font-size: 0.78rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  font-weight: 600;
+  cursor: pointer;
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+
+.sentiment-link:hover {
+  opacity: 0.7;
+  transform: translateX(2px);
+}
 .btn-ghost { background: var(--paper-warm); border-color: transparent; color: var(--ink); }
 .btn-ghost:hover { background: var(--cream); }
 .btn-block { width: 100%; }

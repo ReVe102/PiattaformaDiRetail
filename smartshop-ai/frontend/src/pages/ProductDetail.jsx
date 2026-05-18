@@ -30,9 +30,14 @@ export default function ProductDetail() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    // Reset immediato dello stato al cambio ID per evitare "fantasmi" del prodotto precedente
     setActiveImageIndex(0);
     setLoading(true);
+
+    if (id) {
+      api.trackView(id)
+        .then(res => console.log("[TRACK-VIEW SUCCESS] Click registrato nel backend:", res))
+        .catch(err => console.error("[TRACK-VIEW ERROR] Chiamata fallita:", err));
+    }
 
     Promise.all([
       api.product(id),
@@ -57,9 +62,6 @@ export default function ProductDetail() {
   const gallery = (product.images && Array.isArray(product.images))
       ? product.images.filter(img => img && img.trim() !== "")
       : [product.imageUrl];
-  console.log('Gallery:', gallery);
-  console.log('Images raw:', product.images);
-  console.log('Gallery filtered:', product.images?.filter(img => img && img.trim() !== ""));
 
   const swatches = product.swatches || ['#1a1a1a','#888','#ccc'];
   const variant = pickVariant(product.category, product.subcategory, product.badge);
@@ -81,13 +83,13 @@ export default function ProductDetail() {
 
         <div className="product-detail">
           <div>
-            {/* GALLERY PRINCIPALE */}
+            {/* GALLERY PRINCIPALE - RIPRISTINATO IL LOGO INTERNO ORIGINALE CON I SUOI BORDI NATI */}
             <div className="gallery-main" style={{ position: 'relative', background: 'var(--paper-dark)', display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '500px', overflow: 'hidden' }}>
               {gallery[activeImageIndex] ? (
                   <img
                       src={getFullUrl(gallery[activeImageIndex])}
                       alt={product.name}
-                      key={gallery[activeImageIndex]} // Forza il refresh dell'immagine
+                      key={gallery[activeImageIndex]} 
                       style={{ width: '100%', height: '100%', objectFit: 'contain', mixBlendMode: 'multiply', padding: '2rem' }}
                   />
               ) : (
@@ -96,8 +98,8 @@ export default function ProductDetail() {
 
               {product.badge && (
                   <span className="badge gold" style={{ position: 'absolute', top: '1rem', right: '1rem', padding: '0.45rem 0.9rem', fontSize: '0.68rem', letterSpacing: '0.16em', textTransform: 'uppercase', borderRadius: 'var(--radius-pill)', background: 'var(--accent)', color: 'var(--paper)' }}>
-                {product.badge}
-              </span>
+                    {product.badge}
+                  </span>
               )}
             </div>
 
@@ -142,6 +144,23 @@ export default function ProductDetail() {
             <div className="price-line">
               € {Number(product.price).toFixed(2)}
               <span style={{ fontSize: '0.85rem', color: 'var(--muted)' }}> · {product.ml}ml</span>
+            </div>
+
+            {/* === BADGE LIVE VIEWS IN STILE "DI TENDENZA" MINIMALE ED EDITORIALE === */}
+            <div style={{ marginBottom: '1.5rem', marginTop: '0.5rem' }}>
+              <span style={{ 
+                display: 'inline-block',
+                background: '#000000', 
+                color: '#ffffff',
+                fontWeight: 'bold',
+                letterSpacing: '0.08em',
+                textTransform: 'uppercase',
+                fontSize: '0.65rem',
+                padding: '0.35rem 0.75rem',
+                borderRadius: '2px'
+              }}>
+                Visualizzato {product.views || 0} { (product.views === 1) ? 'volta' : 'volte' } nelle ultime ore
+              </span>
             </div>
 
             <p style={{ color: 'var(--ink-soft)', lineHeight: 1.6, marginBottom: '1rem' }}>
@@ -190,9 +209,61 @@ export default function ProductDetail() {
 
               <Accordion title="Spedizione & resi">
                 <p style={{ color: 'var(--ink-soft)', lineHeight: 1.6, fontSize: '0.92rem' }}>
-                  Spedizione gratuita oltre € 80 · Consegna 2-4 giorni lavorativi · Reso gratuito entro 30 giorni.
+                  Spedizioni gratuite oltre € 80 · Consegna 2-4 giorni lavorativi · Reso gratuito entro 30 giorni.
                 </p>
               </Accordion>
+
+              {insights && (
+              <Accordion title="Sentiment clienti">
+                <div style={{ padding: '0.5rem 0' }}>
+                  
+                  {/* Badge */}
+                  {insights.badge && (
+                    <div style={{
+                      display: 'inline-block',
+                      padding: '0.35rem 0.85rem',
+                      borderRadius: 'var(--radius-pill)',
+                      background: insights.badge.color === 'green' ? 'var(--sage)' : 'var(--accent)',
+                      color: 'var(--paper)',
+                      fontSize: '0.72rem',
+                      letterSpacing: '0.14em',
+                      textTransform: 'uppercase',
+                      marginBottom: '1rem'
+                    }}>
+                      {insights.badge.label}
+                    </div>
+                  )}
+
+                  {/* Barre sentiment */}
+                  <div className="sentiment-bar">
+                    <span className="lbl">Positivo</span>
+                    <div className="track"><div className="fill pos" style={{ width: `${insights.positive_pct || 0}%` }} /></div>
+                    <span className="val">{insights.positive_pct || 0}%</span>
+                  </div>
+
+                  {/* Pro */}
+                  {insights.pros?.length > 0 && (
+                    <div className="mt-2">
+                      <div className="eyebrow mb-1">Punti di forza</div>
+                      {insights.pros.map(p => (
+                        <span key={p.keyword} className="tag">{p.keyword} ({p.count})</span>
+                      ))}
+                    </div>
+                  )}
+
+                  {/* Contro */}
+                  {insights.cons?.length > 0 && (
+                    <div className="mt-2">
+                      <div className="eyebrow mb-1">Criticità</div>
+                      {insights.cons.map(c => (
+                        <span key={c.keyword} className="tag tag-dark">{c.keyword} ({c.count})</span>
+                      ))}
+                    </div>
+                  )}
+
+                </div>
+              </Accordion>
+            )}
             </div>
 
             <div className="mt-3">
@@ -229,13 +300,36 @@ export default function ProductDetail() {
               <h2 className="italic mt-1">Recensioni</h2>
             </div>
             {insights && (
-                <div style={{ textAlign: 'right' }}>
-                  <div style={{ fontSize: '0.78rem', letterSpacing: '0.14em', textTransform: 'uppercase', color: 'var(--muted)' }}>AI Sentiment</div>
-                  <div style={{ fontFamily: 'var(--font-display)', fontSize: '1.5rem', fontStyle: 'italic' }}>
-                    {Math.round((insights.positive_pct || 0))}% positivo
-                  </div>
+              <div 
+                onClick={() => navigate(`/sentiment?productId=${product.id}`)} 
+                style={{ textAlign: 'right', cursor: 'pointer' }}
+                className="group transition-all duration-200 select-none"
+              >
+                <div 
+                  style={{ fontSize: '0.78rem', letterSpacing: '0.14em', textTransform: 'uppercase', color: 'var(--muted)' }}
+                  className="group-hover:text-black group-hover:font-semibold transition-all flex items-center justify-end gap-1"
+                >
+                  <span>AI Sentiment</span>
+                  <svg 
+                    xmlns="http://www.w3.org/2000/svg" 
+                    fill="none" 
+                    viewBox="0 0 24 24" 
+                    strokeWidth={2.5} 
+                    stroke="currentColor" 
+                    className="w-3.5 h-3.5 transform group-hover:translate-x-0.5 transition-transform"
+                    style={{ width: '14px', height: '14px', display: 'inline-block' }}
+                  >
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3" />
+                  </svg>
                 </div>
-            )}
+            <div 
+              style={{ fontFamily: 'var(--font-display)', fontSize: '1.5rem', fontStyle: 'italic' }}
+              className="group-hover:text-black transition-colors"
+            >
+              {Math.round((insights.positive_pct || 0))}% positivo
+            </div>
+          </div>
+        )}
           </div>
 
           {reviews.length === 0 && <div className="empty">Nessuna recensione disponibile.</div>}

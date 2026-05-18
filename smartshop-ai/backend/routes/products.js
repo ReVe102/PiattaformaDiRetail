@@ -5,6 +5,9 @@ import express from 'express';
 import { Cache } from '../db.js';
 const DB = Cache;
 
+// Importiamo UNICAMENTE il contatore delle visualizzazioni dal file auth
+import { viewTracker } from './auth.js'; 
+
 const router = express.Router();
 
 router.get('/', (req, res) => {
@@ -17,7 +20,24 @@ router.get('/', (req, res) => {
   if (minRating) products = products.filter(p => p.rating >= Number(minRating));
   if (tag) products = products.filter(p => p.tags.includes(tag));
 
-  res.json({ total: products.length, items: products });
+  // Elaborazione sicura dei trend basata solo sui click (viewTracker)
+  let productsWithTrends = [];
+  try {
+    productsWithTrends = products.map(product => {
+      const safeTracker = viewTracker || {};
+      const views = safeTracker[product.id] || 0;
+
+      return {
+        ...product,
+        isTrending: views >= 10 
+      };
+    });
+  } catch (err) {
+    console.error("Errore nel calcolo del trend dei prodotti:", err.message);
+    productsWithTrends = products;
+  }
+
+  res.json({ total: productsWithTrends.length, items: productsWithTrends });
 });
 
 router.get('/:id', (req, res) => {
@@ -29,7 +49,17 @@ router.get('/:id', (req, res) => {
     ? (reviews.reduce((s, r) => s + r.rating, 0) / reviews.length).toFixed(2)
     : null;
 
-  res.json({ ...product, reviews, review_count: reviews.length, avg_rating: avgRating });
+  const safeTracker = viewTracker || {};
+  const views = safeTracker[product.id] || 0;
+
+  res.json({ 
+    ...product, 
+    isTrending: views >= 10,
+    views: views, // <-- INIETTIAMO IL NUMERO DI VISITE REALI NELLA RISPOSTA
+    reviews, 
+    review_count: reviews.length, 
+    avg_rating: avgRating 
+  });
 });
 
 router.get('/meta/categories', (_req, res) => {

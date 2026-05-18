@@ -32,7 +32,7 @@ export const api = {
 
   products: (params = '') => {
     const key = `/products${params ? '?' + params : ''}`;
-    if (_cache[key]) return Promise.resolve(_cache[key]);
+    //if (_cache[key]) return Promise.resolve(_cache[key]);
     return request(key).then(data => {
       _cache[key] = data;
       return data;

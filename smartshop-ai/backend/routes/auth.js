@@ -10,6 +10,9 @@ import { col, isConnected, ObjectId, refreshUsers } from '../db.js';
 
 const router = express.Router();
 
+// === CONTATORE GLOBALE IN RAM PER I BADGE "DI TENDENZA" ===
+export const viewTracker = {};
+
 const JWT_SECRET = () => process.env.JWT_SECRET || 'dev-only-change-me';
 const JWT_EXPIRES = () => process.env.JWT_EXPIRES_IN || '7d';
 
@@ -99,6 +102,30 @@ router.get('/me', requireAuth, (req, res) => {
   res.json({ user: req.user });
 });
 
+router.post('/track-view', requireAuth, async (req, res) => {
+  const { productId } = req.body || {};
+  if (!productId) return res.status(400).json({ error: 'productId mancante' });
+
+  // 1. INCREMENTIAMO IL CONTATORE IN MEMORIA RAM (Valido anche se Mongo è offline)
+  viewTracker[productId] = (viewTracker[productId] || 0) + 1;
+  console.log(`[TREND] Prodotto ${productId} cliccato. Visualizzazioni totali: ${viewTracker[productId]}/10`);
+
+  // 2. Continua a salvare lo storico dell'utente su MongoDB
+  if (isConnected()) {
+    try {
+      await col('users').updateOne({ _id: new ObjectId(req.userId) }, { $pull: { viewed: productId } });
+      await col('users').updateOne({ _id: new ObjectId(req.userId) }, {
+        $push: { viewed: { $each: [productId], $position: 0, $slice: 30 } },
+      });
+    } catch (err) {
+      console.error("Errore salvataggio viewed su Mongo:", err.message);
+    }
+  }
+
+  // Rispondiamo passando anche il numero attuale di click per sicurezza/debug
+  res.json({ ok: true, views: viewTracker[productId] });
+});
+
 router.patch('/me', requireAuth, async (req, res) => {
   if (!isConnected()) return res.status(503).json({ error: 'Database non connesso' });
   const allowed = ['name', 'preferences', 'cart', 'viewed', 'purchases', 'segment', 'chat_context'];
@@ -108,17 +135,6 @@ router.patch('/me', requireAuth, async (req, res) => {
   await col('users').updateOne({ _id: new ObjectId(req.userId) }, { $set: update });
   const u = await col('users').findOne({ _id: new ObjectId(req.userId) });
   res.json({ user: publicUser(u) });
-});
-
-router.post('/track-view', requireAuth, async (req, res) => {
-  if (!isConnected()) return res.json({ ok: true });
-  const { productId } = req.body || {};
-  if (!productId) return res.status(400).json({ error: 'productId mancante' });
-  await col('users').updateOne({ _id: new ObjectId(req.userId) }, { $pull: { viewed: productId } });
-  await col('users').updateOne({ _id: new ObjectId(req.userId) }, {
-    $push: { viewed: { $each: [productId], $position: 0, $slice: 30 } },
-  });
-  res.json({ ok: true });
 });
 
 export { requireAuth };

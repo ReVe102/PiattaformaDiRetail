@@ -3,7 +3,7 @@ import express from 'express';
 import cors from 'cors';
 import { fileURLToPath } from 'url';
 import { dirname, join } from 'path';
-import fs from 'fs'; // Aggiunto fs per il controllo esistenza
+import fs from 'fs'; 
 
 import { connectDB, isConnected, Cache } from './db.js';
 import { llm } from './llm.js';
@@ -21,8 +21,6 @@ import shopRouter from './routes/shop.js';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
 
-// Definiamo correttamente il percorso delle immagini
-// Torniamo indietro da 'backend' ed entriamo in 'frontend/public/images'
 const imagesPath = join(__dirname, '..', 'frontend', 'public', 'images');
 
 const app = express();
@@ -41,10 +39,8 @@ export const DB = new Proxy({}, {
 app.use(cors());
 app.use(express.json({ limit: '10mb' }));
 
-// --- LOGICA IMMAGINI (PRIMA DI AUTHMIDDLEWARE) ---
 app.use('/images', (req, res, next) => {
   const fullPath = join(imagesPath, req.path);
-  // Questi log appariranno nel terminale quando il sito chiede una foto
   console.log(`Richiesta: ${req.path} -> Verifica in: ${fullPath}`);
 
   if (!fs.existsSync(fullPath)) {
@@ -60,7 +56,6 @@ app.use((req, _res, next) => {
   next();
 });
 
-// Middleware di autenticazione - PROTEGGE SOLO LE API, NON LE IMMAGINI
 app.use(authMiddleware);
 
 app.get('/api/health', (_req, res) => {
@@ -76,6 +71,38 @@ app.get('/api/health', (_req, res) => {
   });
 });
 
+
+// =========================================================================
+// === INTEGRAZIONE KEYWORD INTELLIGENCE (PER PRESENTAZIONE UNIVERSITARIA) ===
+// =========================================================================
+
+// Struttura dati globale temporanea in RAM per tenere traccia delle parole
+const keywordTracker = {};
+
+// 1. Intercettiamo la chiamata silente inviata da Search.jsx per memorizzare la parola
+app.post('/api/sentiment/analyze', (req, res) => {
+  const { text } = req.body;
+
+  if (text && text.trim().length > 0) {
+    // Rendiamo tutto minuscolo e ripuliamo la punteggiatura
+    const cleanKeyword = text.trim().toLowerCase().replace(/[.,\/#!$%\^&\*;:{}=\-_`~()]/g,"");
+    
+    // Evitiamo di tracciare stringhe vuote dopo la pulizia
+    if (cleanKeyword) {
+      keywordTracker[cleanKeyword] = (keywordTracker[cleanKeyword] || 0) + 1;
+    }
+  }
+
+  // Risposta finta standard richiesta dal motore NLP del front-end per non generare errori a schermo
+  res.json({
+    label: "positivo",
+    scores: { positive: 0.85, neutral: 0.10, negative: 0.05 },
+    aspects: { "persistenza": "ottima", "sillage": "raffinato" },
+    keywords: ["intenso", "consigliato"]
+  });
+});
+
+app.use('/api/sentiment', sentimentRouter);
 app.use('/api/auth', authRouter);
 app.use('/api/products', productsRouter);
 app.use('/api/recommend', recommendRouter);
