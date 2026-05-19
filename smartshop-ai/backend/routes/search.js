@@ -60,18 +60,18 @@ function extractIntent(query) {
   return intent;
 }
 
-// === INTERCETTAZIONE LOGICA DI TRACCIAMENTO PAROLE ===
+// === LOGICA DI TRACCIAMENTO LIVE PAROLE CHIAVE VALIDATE ===
 function trackLiveQuery(text) {
   if (!text || !text.trim()) return;
   const searchText = text.trim().toLowerCase();
   
-  // Tracciamo solo se la ricerca non è un papiro (massimo 5 parole)
+  // Tracciamo solo se la ricerca non è una frase complessa (massimo 5 parole)
   if (searchText.split(/\s+/).length <= 5) {
     const cleanKeyword = searchText.replace(/[.,\/#!$%\^&\*;:{}=\-_`~()]/g, "").trim();
     if (cleanKeyword) {
       Cache.keywordTracker = Cache.keywordTracker || {};
       Cache.keywordTracker[cleanKeyword] = (Cache.keywordTracker[cleanKeyword] || 0) + 1;
-      console.log(`[KEYWORD TRACCIATA LIVE] Query: "${cleanKeyword}" | Totale: ${Cache.keywordTracker[cleanKeyword]}`);
+      console.log(`[BI TRACKING] Parole salvate nei Trend: "${cleanKeyword}" | Conteggio: ${Cache.keywordTracker[cleanKeyword]}`);
     }
   }
 }
@@ -82,7 +82,6 @@ router.post('/text', async (req, res) => {
 
   const queryLower = query.toLowerCase().trim();
 
-  // 1. Calcoliamo prima i risultati della ricerca nel catalogo
   const results = DB.products
       .map(p => {
         const nameLower = p.name.toLowerCase();
@@ -90,34 +89,29 @@ router.post('/text', async (req, res) => {
 
         let score = 0;
         if (nameLower === queryLower) score += 30;           // match esatto nome
-        if (nameLower.includes(queryLower)) score += 20;    // nome contiene query
+        if (nameLower.includes(queryLower)) score += 20;    // nome contains query
         if (brandLower === queryLower) score += 20;         // match esatto brand
-        if (brandLower.includes(queryLower)) score += 10;  // brand contiene query
+        if (brandLower.includes(queryLower)) score += 10;  // brand contains query
 
         const { image_embedding, ...productSafeData } = p;
         return { ...productSafeData, _score: Number(score.toFixed(2)) };
       })
-      .filter(p => p._score > 0)  // mostra solo risultati pertinenti
+      .filter(p => p._score > 0)
       .sort((a, b) => b._score - a._score)
       .slice(0, 10);
 
-  // === 2. FILTRO DI SICUREZZA: TRACCIAMO LA PAROLA SOLO SE CI SONO PRODOTTI TROVATI ===
   if (results.length > 0) {
     trackLiveQuery(query);
   } else {
-    console.log(`[SEARCH ANALYSIS] Ricerca vuota per "${queryLower}" - Non salvata nei Trend.`);
+    console.log(`[BI TRACKING] Query testuale "${queryLower}" ignorata: 0 prodotti trovati.`);
   }
 
   res.json({ mode: 'text', query, results, source: 'name-brand-search' });
 });
 
-
 router.post('/voice', async (req, res) => {
   const { transcript = '' } = req.body;
   if (!transcript) return res.status(400).json({ error: 'nessun transcript fornito' });
-
-  // === ATTIVAZIONE INTEGRATA: TRACCIAMENTO LIVE RICERCA VOCALE ===
-  trackLiveQuery(transcript);
 
   const intent = extractIntent(transcript);
   const results = DB.products
@@ -133,16 +127,11 @@ router.post('/voice', async (req, res) => {
   res.json({ mode: 'voice', transcript, intent, results, source: 'rule-based' });
 });
 
-
 router.post('/describe', async (req, res) => {
   const { description = '' } = req.body;
   if (!description.trim()) return res.status(400).json({ error: 'descrizione vuota' });
 
-  // === ATTIVAZIONE INTEGRATA: TRACCIAMENTO LIVE STRUTTURA LIBERA ===
-  trackLiveQuery(description);
-
   try {
-    // Groq interpreta la descrizione libera dell'utente
     const groqResponse = await fetch('https://api.groq.com/openai/v1/chat/completions', {
       method: 'POST',
       headers: {
@@ -179,7 +168,6 @@ Rispondi SOLO in JSON senza markdown con questi campi:
 
     console.log('Describe extracted:', extracted);
 
-    // Costruisci intent combinando AI + rule-based
     const enrichedQuery = [
       extracted.family,
       extracted.gender,
@@ -220,20 +208,18 @@ Rispondi SOLO in JSON senza markdown con questi campi:
   }
 });
 
-
+// === 4. RICERCA VISIVA (IMAGE SEARCH) ===
 router.post('/image', async (req, res) => {
   const { imageBase64, description = '', hint = '' } = req.body;
   if (!imageBase64) return res.status(400).json({ error: 'Manca immagine base64' });
 
   try {
-    // 1. Pulizia base64 (rimuovi eventuale header data:image/...;base64,)
     const base64Clean = imageBase64.replace(/^data:image\/[a-z]+;base64,/, '');
 
-    let mediaType = 'image/jpeg'; // default
+    let mediaType = 'image/jpeg';
     if (imageBase64.startsWith('data:image/png')) mediaType = 'image/png';
     else if (imageBase64.startsWith('data:image/webp')) mediaType = 'image/webp';
 
-    // 2. Chiamata diretta all'API Anthropic con vision
     const anthropicResponse = await fetch('https://api.groq.com/openai/v1/chat/completions', {
       method: 'POST',
       headers: {
@@ -277,11 +263,9 @@ router.post('/image', async (req, res) => {
       detected = JSON.parse(text);
     } catch (e) {
       console.warn('Vision response non parsabile:', e.message);
-      console.warn('anthropicData era:', JSON.stringify(anthropicData, null, 2));
       detected = {};
     }
 
-    // 4. Query arricchita con quello che il modello ha letto
     const enrichedQuery = [
       detected.brand,
       detected.name,
@@ -293,15 +277,11 @@ router.post('/image', async (req, res) => {
     ].filter(Boolean).join(' ');
 
     const intent = extractIntent(enrichedQuery);
-
-    // 5. Vettore CLIP come segnale secondario
     const userImageVector = await getCLIPEmbedding(imageBase64);
 
-    // 6. Scoring
     const results = DB.products.map(p => {
       let score = scoreProduct(p, intent);
 
-      // Boost forte se vision ha riconosciuto brand o nome
       if (detected.brand && p.brand?.toLowerCase().includes(detected.brand.toLowerCase())) {
         score += 15;
       }
@@ -309,7 +289,6 @@ router.post('/image', async (req, res) => {
         score += 25;
       }
 
-      // CLIP come supporto visivo secondario
       if (userImageVector && p.image_embedding && Array.isArray(p.image_embedding)) {
         const visualSim = cosineSimilarity(userImageVector, p.image_embedding);
         score += visualSim * 10;
@@ -320,25 +299,24 @@ router.post('/image', async (req, res) => {
     });
 
     results.sort((a, b) => b._score - a._score);
-const finalResults = results.slice(0, 6);
+    const finalResults = results.slice(0, 6);
 
-// Soglia minima per considerare il prodotto "trovato"
-const SCORE_THRESHOLD = 30;
-const bestScore = finalResults[0]?._score || 0;
-const found = bestScore >= SCORE_THRESHOLD;
+    const SCORE_THRESHOLD = 30;
+    const bestScore = finalResults[0]?._score || 0;
+    const found = bestScore >= SCORE_THRESHOLD;
 
-if (finalResults.length > 0) {
-  console.log(` Miglior match: ${finalResults[0].name} (Score: ${finalResults[0]._score}) - Found: ${found}`);
-}
+    if (finalResults.length > 0) {
+      console.log(` Miglior match: ${finalResults[0].name} (Score: ${finalResults[0]._score}) - Found: ${found}`);
+    }
 
-res.json({
-  mode: 'image',
-  detected_attributes: detected,
-  results: finalResults,
-  found,
-  message: found ? null : 'Prodotto non trovato nel catalogo.',
-  source: 'vision+clip-hybrid'
-});
+    res.json({
+      mode: 'image',
+      detected_attributes: detected,
+      results: finalResults,
+      found,
+      message: found ? null : 'Prodotto non trovato nel catalogo.',
+      source: 'vision+clip-hybrid'
+    });
 
   } catch (error) {
     console.error('Errore ricerca visiva:', error.message);
