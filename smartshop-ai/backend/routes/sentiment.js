@@ -46,7 +46,7 @@ function analyzeText(text = '') {
 }
 
 // ==========================================
-// 2. ROTTA GLOBAL INSIGHTS (DASHBOARD) PROTEGGI-CRASH
+// 2. ROTTA GLOBAL INSIGHTS (DASHBOARD) CRASH-PROOF
 // ==========================================
 router.get('/global/insights', async (_req, res) => {
   const safeTracker = DB.keywordTracker || {};
@@ -92,6 +92,12 @@ ${tutteLeRecensioniTesto}`
     });
 
     const data = await groqResponse.json();
+    
+    // 🚀 CONTROLLO PREVENTIVO: Se Groq risponde con errore o senza choices, saltiamo subito al catch
+    if (!data || !data.choices || !data.choices[0] || !data.choices[0].message) {
+      throw new Error("Risposta incompleta o errore di quota da parte di Groq.");
+    }
+
     const content = data.choices[0].message.content.replace(/```json|```/g, '').trim();
     const groqResult = JSON.parse(content);
 
@@ -161,7 +167,7 @@ ${tutteLeRecensioniTesto}`
 });
 
 // ==========================================
-// 3. ROTTA SINGOLO PRODOTTO IN INSIGHTS (CREED / ETC) CRASH-PROOF
+// 3. ROTTA SINGOLO PRODOTTO IN INSIGHTS CRASH-PROOF
 // ==========================================
 router.get('/product/:productId/insights', async (req, res) => {
   const pId = req.params.productId;
@@ -203,6 +209,12 @@ ${testiUniti}`
     });
 
     const data = await groqResponse.json();
+    
+    // 🚀 CONTROLLO PREVENTIVO: Se Groq risponde con errore o senza choices, saltiamo subito al catch
+    if (!data || !data.choices || !data.choices[0] || !data.choices[0].message) {
+      throw new Error("Risposta incompleta o errore di quota da parte di Groq.");
+    }
+
     const content = data.choices[0].message.content.replace(/```json|```/g, '').trim();
     const groqResult = JSON.parse(content);
 
