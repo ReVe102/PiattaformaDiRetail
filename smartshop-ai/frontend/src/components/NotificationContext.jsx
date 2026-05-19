@@ -5,38 +5,68 @@ import { api } from '../api.js';
 /**
  * NotificationContext
  * ----------------------------------------------------------------------
- * Stato globale delle notifiche dell'utente. Polla il backend ogni 60s
- * per far apparire dinamicamente nuovi avvisi (sconti, aggiornamenti del
- * Per Te, scadenze in arrivo) senza dover ricaricare la pagina.
+ * Stato globale delle notifiche dell'utente. Combina:
  *
- * Espone anche un canale `pulse(key)` che le pagine usano per chiedere
- * un'animazione una-tantum su elementi correlati (es. la voce di menu
- * "Per Te" si illumina quando arriva una nuova notifica).
+ *  1. POLLING passivo ogni 20s: per scoprire scadenze imminenti del
+ *     welcome offer o aggiornamenti maturati in background.
+ *
+ *  2. PUSH reattivo via `triggerRefresh()`: ogni volta che l'utente
+ *     compie un'azione rilevante (chat con Aria, visualizzazione di
+ *     un prodotto, aggiunta al carrello) chiamiamo subito il backend
+ *     per ricalcolare il Per Te. Cosi' la sezione "scelti per te" e
+ *     la campanella si aggiornano senza ricaricare la pagina.
+ *
+ *  3. EVENT BUS globale: un semplice `window` event dispatcher cosi'
+ *     ogni componente puo' segnalare "ho fatto qualcosa, ricontrolla"
+ *     senza accoppiarsi a questo Context.
+ *
+ * Espone anche un canale `pulse(key)` che le pagine usano per
+ * scatenare animazioni una-tantum (titolo "Per Te" che lampeggia,
+ * shake della campanella).
  */
 
 const NotificationContext = createContext(null);
-const POLL_MS = 60 * 1000;
+const POLL_MS = 20 * 1000;             // poll passivo ogni 20s
+const DEBOUNCE_MS = 600;               // raggruppa eventi ravvicinati
+const MIN_REFRESH_INTERVAL_MS = 1500;  // anti-flood: non piu' di 1 fetch / 1.5s
+
+/** Nome dell'evento globale pubblicato su `window` per segnalare attivita'. */
+export const PROFILE_ACTIVITY_EVENT = 'smartshop:activity';
+
+/**
+ * Helper esportato: ogni componente puo' chiamarlo per annunciare
+ * un'azione utile alla profilazione senza dover importare il context.
+ * Es: `signalActivity('chat')` dopo un messaggio ad Aria.
+ */
+export function signalActivity(kind = 'generic', detail = {}) {
+  if (typeof window === 'undefined') return;
+  window.dispatchEvent(new CustomEvent(PROFILE_ACTIVITY_EVENT, {
+    detail: { kind, ts: Date.now(), ...detail },
+  }));
+}
 
 export function NotificationProvider({ children }) {
   const { user, isAuthenticated } = useAuth();
   const [notifications, setNotifications] = useState([]);
   const [unread, setUnread] = useState(0);
   const [open, setOpen] = useState(false);
-  const [pulses, setPulses] = useState({}); // { 'per-te': timestamp }
+  const [pulses, setPulses] = useState({}); // { 'per-te': timestamp, 'bell': timestamp }
+  const [activityTick, setActivityTick] = useState(0); // i consumer (ForYou, Recommendations) si abbonano a questo
   const previousIdsRef = useRef(new Set());
+  const lastFetchRef = useRef(0);
+  const debounceTimerRef = useRef(null);
 
   const userId = user?._id || user?.id;
 
   const fetchNotifications = useCallback(async () => {
     if (!userId) return;
+    lastFetchRef.current = Date.now();
     try {
       const data = await api.notifications(userId);
       const list = data.notifications || [];
-      // Trigger pulse se sono comparse notifiche nuove rispetto al fetch precedente
       const currentIds = new Set(list.map(n => n.id));
       const newOnes = [...currentIds].filter(id => !previousIdsRef.current.has(id));
       if (previousIdsRef.current.size > 0 && newOnes.length > 0) {
-        // C'e' qualcosa di nuovo: pulsa il "Per Te" e la campanella
         setPulses(prev => ({
           ...prev,
           'per-te': Date.now(),
@@ -47,11 +77,32 @@ export function NotificationProvider({ children }) {
       setNotifications(list);
       setUnread(data.unread || 0);
     } catch {
-      // silent fail: la campanella resta come prima
+      // silent fail
     }
   }, [userId]);
 
-  // Polling
+  /**
+   * Richiesta di aggiornamento "reattiva" (post-azione utente):
+   *  - debounce 600 ms (se l'utente fa piu' azioni in rapida sequenza)
+   *  - anti-flood: non rifetcha se sono passati < 1.5s dall'ultima volta
+   *  - incrementa `activityTick` cosi' i componenti collegati (ForYouSection,
+   *    Recommendations) rifanno il loro fetch /for-you.
+   */
+  const triggerRefresh = useCallback((reason = 'manual') => {
+    if (!isAuthenticated || !userId) return;
+    if (debounceTimerRef.current) clearTimeout(debounceTimerRef.current);
+    debounceTimerRef.current = setTimeout(() => {
+      const elapsed = Date.now() - lastFetchRef.current;
+      const wait = Math.max(0, MIN_REFRESH_INTERVAL_MS - elapsed);
+      setTimeout(() => {
+        fetchNotifications();
+        // notifica i consumer (Per Te) di rifare la loro fetch
+        setActivityTick(t => t + 1);
+      }, wait);
+    }, DEBOUNCE_MS);
+  }, [isAuthenticated, userId, fetchNotifications]);
+
+  // Polling passivo
   useEffect(() => {
     if (!isAuthenticated || !userId) {
       setNotifications([]);
@@ -64,13 +115,31 @@ export function NotificationProvider({ children }) {
     return () => clearInterval(t);
   }, [isAuthenticated, userId, fetchNotifications]);
 
+  // Event bus globale: ascolta tutti gli `smartshop:activity`
+  useEffect(() => {
+    if (!isAuthenticated) return;
+    const handler = (e) => triggerRefresh(e.detail?.kind || 'activity');
+    window.addEventListener(PROFILE_ACTIVITY_EVENT, handler);
+    return () => window.removeEventListener(PROFILE_ACTIVITY_EVENT, handler);
+  }, [isAuthenticated, triggerRefresh]);
+
+  // Riconcilia quando la tab torna in foreground (tab in background salta i polling)
+  useEffect(() => {
+    if (!isAuthenticated) return;
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') triggerRefresh('visibility');
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => document.removeEventListener('visibilitychange', onVisible);
+  }, [isAuthenticated, triggerRefresh]);
+
   const markRead = useCallback(async (ids) => {
     if (!userId || !ids || ids.length === 0) return;
     setNotifications(curr => curr.map(n => ids.includes(n.id) ? { ...n, read: true } : n));
     setUnread(curr => Math.max(0, curr - ids.length));
     try {
       await api.markNotificationsRead(userId, ids);
-    } catch { /* offline: lo stato locale resta comunque marcato */ }
+    } catch { /* offline */ }
   }, [userId]);
 
   const markAllRead = useCallback(() => {
@@ -89,6 +158,8 @@ export function NotificationProvider({ children }) {
       markRead, markAllRead,
       pulse, pulses,
       refresh: fetchNotifications,
+      triggerRefresh,
+      activityTick,
     }}>
       {children}
     </NotificationContext.Provider>

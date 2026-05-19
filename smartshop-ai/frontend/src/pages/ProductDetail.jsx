@@ -4,6 +4,7 @@ import { api } from '../api.js';
 import Bottle, { pickVariant } from '../components/Bottle.jsx';
 import ProductCard from '../components/ProductCard.jsx';
 import { useCart } from '../components/CartContext.jsx';
+import { signalActivity } from '../components/NotificationContext.jsx';
 import { IconRefresh, IconHeart, IconLeaf, IconArrowRight } from '../components/Icons.jsx';
 
 function Accordion({ title, defaultOpen = false, children }) {
@@ -35,7 +36,12 @@ export default function ProductDetail() {
 
     if (id) {
       api.trackView(id)
-        .then(res => console.log("[TRACK-VIEW SUCCESS] Click registrato nel backend:", res))
+        .then(res => {
+          console.log("[TRACK-VIEW SUCCESS] Click registrato nel backend:", res);
+          // Notifica al NotificationContext: e' stato aggiunto un view,
+          // il Per Te potrebbe cambiare → rifa fetch in background.
+          signalActivity('view', { productId: id });
+        })
         .catch(err => console.error("[TRACK-VIEW ERROR] Chiamata fallita:", err));
     }
 

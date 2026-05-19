@@ -2,6 +2,7 @@ import { useState, useRef, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { api } from '../api.js';
 import { useCart } from './CartContext.jsx';
+import { signalActivity } from './NotificationContext.jsx';
 import Bottle, { pickVariant } from './Bottle.jsx';
 import { IconChat, IconClose, IconSend, IconArrowRight, IconCart } from './Icons.jsx';
 
@@ -187,6 +188,11 @@ export default function Chatbot() {
       setMessages(m => [...m, reply]);
       setCurrentStage(res.stage || null);
       if (Array.isArray(res.followUps)) setServerFollowUps(res.followUps);
+
+      // Avvisa il NotificationContext: il backend ha appena ricevuto un
+      // messaggio dell'utente e probabilmente ha aggiornato il chat_context.
+      // Cosi' la sezione "Per Te" rifa la fetch senza ricaricare la pagina.
+      signalActivity('chat', { stage: res.stage });
     } catch (err) {
       setMessages(m => [...m, { from: 'bot', text: 'Mi spiace, ho avuto un problema tecnico. Riprova fra qualche istante.' }]);
     } finally {

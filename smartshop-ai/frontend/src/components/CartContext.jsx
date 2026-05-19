@@ -1,4 +1,5 @@
 import { createContext, useContext, useState, useCallback } from 'react';
+import { signalActivity } from './NotificationContext.jsx';
 
 const CartContext = createContext(null);
 
@@ -17,6 +18,9 @@ export function CartProvider({ children }) {
       return [...curr, { product, qty }];
     });
     setDrawerOpen(true);
+    // Segnala l'attivita': il Per Te puo' rifare la fetch
+    // (un prodotto in carrello cambia la selezione).
+    signalActivity('cart', { productId: product?.id });
   }, []);
 
   const remove = useCallback((productId) => {

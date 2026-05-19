@@ -139,7 +139,7 @@ function ForYouProductCard({ product, onClick, reveal, delayMs = 0 }) {
 export default function ForYouSection({ focusOnMount = false }) {
   const navigate = useNavigate();
   const { user, isAuthenticated } = useAuth();
-  const { pulses } = useNotifications();
+  const { pulses, activityTick } = useNotifications();
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(false);
   const [reveal, setReveal] = useState(false);
@@ -148,6 +148,8 @@ export default function ForYouSection({ focusOnMount = false }) {
   const userId = user?._id || user?.id;
   const perTePulse = pulses?.['per-te'] || 0;
 
+  // Si aggiorna a: cambio utente, pulse "per-te" (nuove notifiche),
+  // activityTick (ogni azione utente riconosciuta dal NotificationContext).
   useEffect(() => {
     if (!isAuthenticated || !userId) return;
     let cancelled = false;
@@ -163,7 +165,7 @@ export default function ForYouSection({ focusOnMount = false }) {
       .catch(() => !cancelled && setData(null))
       .finally(() => !cancelled && setLoading(false));
     return () => { cancelled = true; };
-  }, [isAuthenticated, userId, perTePulse]);
+  }, [isAuthenticated, userId, perTePulse, activityTick]);
 
   // Scroll automatico alla sezione se richiesto (es. da /?focus=for-you)
   useEffect(() => {

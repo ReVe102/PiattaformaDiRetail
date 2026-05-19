@@ -1170,3 +1170,304 @@ h3 { font-size: clamp(1.25rem, 2vw, 1.5rem); line-height: 1.2; }
   font-family: var(--font-display); font-style: italic;
   font-size: 1.2rem; color: var(--muted);
 }
+
+/* =========================================================
+   PAGINA /recommendations — "Per Te" completa
+   Versione full-page del modulo, basata sullo stesso endpoint
+   /api/marketing/for-you (utente loggato → sconto 15% 24h).
+   ========================================================= */
+
+/* Gate per utenti non loggati */
+.rec-gate { padding: 5rem 0 4rem; text-align: left; max-width: 36em; }
+.rec-gate h1 { font-size: clamp(2.4rem, 5vw, 3.6rem); margin: 1rem 0 0; }
+.rec-gate-actions { display: flex; gap: 0.75rem; flex-wrap: wrap; margin-top: 2rem; }
+
+.rec-loading {
+  padding: 5rem 1rem; text-align: center;
+  font-family: var(--font-display); font-style: italic;
+  font-size: 1.3rem; color: var(--muted);
+}
+
+.rec-empty {
+  padding: 5rem 0 4rem; text-align: left; max-width: 36em;
+}
+
+/* HERO */
+.rec-hero {
+  display: grid; grid-template-columns: 1fr auto;
+  gap: 2.5rem; align-items: end;
+  padding: 3rem 0 1rem;
+}
+@media (max-width: 800px) { .rec-hero { grid-template-columns: 1fr; } }
+.rec-title {
+  font-size: clamp(2.4rem, 5vw, 4rem);
+  line-height: 1.02; margin: 0.6rem 0 1rem;
+}
+.rec-title .fy-word {
+  display: inline-block;
+  opacity: 0; transform: translateY(20px);
+  animation: fyWordIn 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+}
+.rec-title .fy-word:nth-child(1) { animation-delay: 0s; }
+.rec-title .fy-word:nth-child(2) { animation-delay: 0.12s; }
+.rec-title .fy-word:nth-child(3) { animation-delay: 0.24s; color: var(--accent-deep); }
+.rec-hero-lead {
+  max-width: 38em; font-size: 1rem; color: var(--ink-soft);
+  line-height: 1.6;
+}
+.rec-hero-lead strong { color: var(--ink); }
+
+/* Promo box */
+.rec-promo-box {
+  background: linear-gradient(135deg, var(--ink) 0%, #1a1a18 100%);
+  color: var(--paper); padding: 1.25rem 1.5rem;
+  border-radius: var(--radius);
+  min-width: 230px; text-align: center;
+  box-shadow: 0 18px 38px rgba(14,14,14,0.16);
+  position: relative; overflow: hidden;
+}
+.rec-promo-box::before {
+  content: '';
+  position: absolute; inset: 0;
+  background: radial-gradient(circle at 20% 0%, rgba(200,169,106,0.3), transparent 60%);
+  pointer-events: none;
+}
+.rec-promo-top {
+  display: inline-flex; align-items: center; gap: 0.4rem;
+  font-size: 0.7rem; letter-spacing: 0.14em;
+  text-transform: uppercase; color: var(--accent);
+  margin-bottom: 0.5rem; position: relative;
+}
+.rec-promo-pct {
+  font-family: var(--font-display); font-style: italic;
+  font-size: 3rem; font-weight: 500; line-height: 1;
+  color: var(--paper); position: relative;
+  margin: 0.2rem 0;
+}
+.rec-promo-code {
+  font-size: 0.78rem; color: var(--muted-soft);
+  margin: 0.4rem 0 0.8rem; position: relative;
+  letter-spacing: 0.04em;
+}
+.rec-promo-code strong {
+  font-family: var(--font-display); font-style: italic;
+  color: var(--accent); font-size: 1rem;
+  letter-spacing: 0.06em;
+}
+
+/* Countdown */
+.rec-countdown {
+  display: inline-flex; align-items: center; gap: 0.25rem;
+  font-size: 0.85rem; color: var(--paper);
+  position: relative; justify-content: center;
+}
+.rec-countdown.expired { color: var(--muted-soft); font-style: italic; }
+.rec-countdown .cd-label {
+  font-size: 0.65rem; letter-spacing: 0.16em;
+  text-transform: uppercase; color: var(--muted-soft);
+  margin-right: 0.4rem;
+}
+.rec-countdown .cd-cell {
+  background: rgba(255,255,255,0.08);
+  padding: 0.25rem 0.45rem; border-radius: var(--radius);
+  font-family: var(--font-display);
+  min-width: 38px; text-align: center;
+  display: inline-flex; align-items: baseline; gap: 0.1rem;
+}
+.rec-countdown .cd-cell strong { font-size: 1.1rem; font-weight: 500; color: var(--paper); font-family: var(--font-display); }
+.rec-countdown .cd-cell em { font-style: normal; font-size: 0.6rem; color: var(--muted-soft); text-transform: lowercase; }
+.rec-countdown .cd-cell.pulse { animation: cdPulse 1s ease-in-out infinite; }
+.rec-countdown .cd-sep { color: var(--muted-soft); font-weight: 600; }
+
+/* Strip profilo (chip famiglie/note) */
+.rec-profile-strip {
+  display: flex; gap: 2.5rem; flex-wrap: wrap;
+  padding: 1.5rem 1.5rem; margin: 1rem 0 2rem;
+  background: var(--paper-warm); border-radius: var(--radius);
+  align-items: flex-start;
+}
+.rec-chip-group { display: flex; flex-direction: column; gap: 0.4rem; }
+.rec-chip-row { display: flex; gap: 0.4rem; flex-wrap: wrap; }
+.rec-chip {
+  display: inline-flex; align-items: center; gap: 0.3rem;
+  padding: 0.35rem 0.75rem;
+  background: var(--paper); border: 1px solid var(--line);
+  border-radius: var(--radius-pill);
+  font-size: 0.78rem; color: var(--ink); letter-spacing: 0.02em;
+}
+.rec-chip-live { color: var(--accent-deep); border-color: rgba(200,169,106,0.35); }
+.rec-live-dot {
+  width: 7px; height: 7px; border-radius: 50%;
+  background: var(--sage);
+  box-shadow: 0 0 0 0 rgba(138,155,120,0.6);
+  animation: liveDot 1.6s ease-out infinite;
+}
+@keyframes liveDot {
+  0%   { box-shadow: 0 0 0 0 rgba(138,155,120,0.6); }
+  70%  { box-shadow: 0 0 0 8px rgba(138,155,120,0); }
+  100% { box-shadow: 0 0 0 0 rgba(138,155,120,0); }
+}
+
+/* Sezioni */
+.rec-section { padding: 2rem 0 3rem; }
+
+/* Griglia profumi scontati */
+.rec-grid {
+  display: grid; grid-template-columns: repeat(4, 1fr);
+  gap: clamp(1rem, 2vw, 1.5rem);
+}
+@media (max-width: 1100px) { .rec-grid { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 560px)  { .rec-grid { grid-template-columns: 1fr; } }
+
+.rec-card {
+  background: var(--paper); border: 1px solid var(--line);
+  border-radius: var(--radius); overflow: hidden;
+  position: relative; cursor: pointer;
+  opacity: 0; transform: translateY(20px);
+  transition: opacity 0.5s ease, transform 0.5s cubic-bezier(0.2, 0.8, 0.2, 1),
+              border-color 0.2s, box-shadow 0.2s;
+  display: flex; flex-direction: column;
+}
+.rec-card.reveal { opacity: 1; transform: translateY(0); }
+.rec-card:hover {
+  border-color: var(--ink);
+  box-shadow: 0 12px 28px rgba(14,14,14,0.08);
+}
+.rec-discount-badge {
+  position: absolute; top: 0.85rem; left: 0.85rem;
+  background: var(--berry); color: var(--paper);
+  padding: 0.35rem 0.7rem; font-size: 0.78rem;
+  font-weight: 700; letter-spacing: 0.05em;
+  border-radius: var(--radius-pill); z-index: 3;
+  font-family: var(--font-display); font-style: italic;
+  box-shadow: 0 4px 12px rgba(122,58,58,0.3);
+  animation: discountPop 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+  animation-delay: 0.6s;
+}
+.rec-card-img {
+  aspect-ratio: 4/5; background: var(--paper-warm);
+  position: relative; overflow: hidden;
+}
+.rec-card-img img {
+  width: 100%; height: 100%; object-fit: contain;
+  padding: 1rem; mix-blend-mode: multiply;
+  transition: transform 0.4s ease;
+}
+.rec-card:hover .rec-card-img img { transform: scale(1.04); }
+.rec-card-placeholder {
+  width: 100%; height: 100%;
+  background: linear-gradient(135deg, var(--cream), var(--paper-warm));
+}
+.rec-card-body { padding: 1rem 1.1rem 1.1rem; display: flex; flex-direction: column; gap: 0.4rem; flex: 1; }
+.rec-card-meta { font-size: 0.7rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); }
+.rec-card-name { font-family: var(--font-display); font-size: 1.15rem; font-weight: 500; color: var(--ink); line-height: 1.2; }
+
+.rec-reasons {
+  list-style: none; margin: 0.15rem 0 0.3rem; padding: 0;
+  display: flex; flex-direction: column; gap: 0.2rem;
+}
+.rec-reasons li {
+  font-size: 0.76rem; color: var(--accent-deep);
+  display: inline-flex; align-items: center; gap: 0.3rem;
+  font-style: italic;
+}
+
+.rec-price-row { display: flex; align-items: baseline; gap: 0.6rem; margin-top: 0.2rem; }
+.rec-old-price {
+  font-size: 0.95rem; color: var(--muted-soft);
+  text-decoration: line-through; text-decoration-thickness: 1.5px;
+  animation: strikeIn 0.7s ease-out backwards;
+  animation-delay: 0.8s;
+}
+.rec-new-price {
+  font-family: var(--font-display);
+  font-size: 1.45rem; font-weight: 500;
+  color: var(--ink); font-style: italic;
+  animation: newPriceIn 0.5s ease-out backwards;
+  animation-delay: 0.9s;
+}
+.rec-savings { font-size: 0.78rem; color: var(--sage); font-weight: 600; letter-spacing: 0.02em; }
+.rec-add-btn {
+  margin-top: auto; padding: 0.7rem 1rem;
+  background: var(--ink); color: var(--paper);
+  border-radius: var(--radius-pill);
+  font-size: 0.72rem; letter-spacing: 0.16em;
+  text-transform: uppercase; font-weight: 500;
+  border: 1px solid var(--ink); transition: all 0.2s;
+}
+.rec-add-btn:hover { background: var(--paper); color: var(--ink); }
+
+/* Lista "perche' proprio questi" */
+.rec-why-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.5rem; }
+.rec-why-item {
+  display: grid; grid-template-columns: 40px 1fr;
+  gap: 1rem; align-items: center;
+  padding: 1rem 1.25rem;
+  background: var(--paper); border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+.rec-why-num {
+  width: 32px; height: 32px; border-radius: 50%;
+  background: var(--ink); color: var(--paper);
+  display: inline-flex; align-items: center; justify-content: center;
+  font-family: var(--font-display); font-size: 1.1rem; font-style: italic;
+}
+.rec-why-name { font-size: 1.05rem; }
+.rec-why-name strong { font-family: var(--font-display); font-weight: 500; font-size: 1.15rem; }
+.rec-why-reasons { margin: 0.25rem 0 0; font-size: 0.88rem; color: var(--ink-soft); }
+
+/* Signals grid */
+.rec-signals-grid {
+  display: grid; grid-template-columns: repeat(4, 1fr);
+  gap: 1rem;
+}
+@media (max-width: 900px) { .rec-signals-grid { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 500px) { .rec-signals-grid { grid-template-columns: 1fr; } }
+
+.rec-signal-card {
+  display: grid; grid-template-columns: 40px 1fr;
+  gap: 0.85rem; padding: 1.1rem 1.25rem;
+  background: var(--paper); border: 1px solid var(--line);
+  border-radius: var(--radius);
+  transition: opacity 0.2s, border-color 0.2s;
+}
+.rec-signal-card.inactive { opacity: 0.45; }
+.rec-signal-card.active { border-color: var(--accent); }
+.rec-signal-icon {
+  width: 36px; height: 36px; border-radius: 50%;
+  background: var(--paper-warm); color: var(--ink-soft);
+  display: inline-flex; align-items: center; justify-content: center;
+}
+.rec-signal-card.active .rec-signal-icon { background: var(--cream); color: var(--accent-deep); }
+.rec-signal-label { font-size: 0.7rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); }
+.rec-signal-value { font-family: var(--font-display); font-size: 1.6rem; line-height: 1.1; color: var(--ink); }
+.rec-signal-value em { font-style: normal; font-family: var(--font-body); font-size: 0.78rem; color: var(--muted); margin-left: 0.3rem; }
+.rec-signal-hint { font-size: 0.72rem; color: var(--muted); font-style: italic; margin-top: 0.15rem; }
+
+/* Mini cards (because-you-viewed, trending) */
+.rec-mini-grid {
+  display: grid; grid-template-columns: repeat(4, 1fr);
+  gap: 1.25rem;
+}
+@media (max-width: 1000px) { .rec-mini-grid { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 500px)  { .rec-mini-grid { grid-template-columns: 1fr; } }
+.rec-mini { cursor: pointer; transition: transform 0.2s; }
+.rec-mini:hover { transform: translateY(-2px); }
+.rec-mini-img {
+  aspect-ratio: 4/5; background: var(--paper-warm);
+  border-radius: var(--radius); overflow: hidden;
+  margin-bottom: 0.65rem;
+}
+.rec-mini-img img { width: 100%; height: 100%; object-fit: contain; padding: 1rem; mix-blend-mode: multiply; }
+.rec-mini-placeholder { width: 100%; height: 100%; background: linear-gradient(135deg, var(--cream), var(--paper-warm)); }
+.rec-mini-meta { font-size: 0.7rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); }
+.rec-mini-name { font-family: var(--font-display); font-size: 1.05rem; margin: 0.1rem 0; }
+.rec-mini-price { font-size: 0.92rem; color: var(--ink); }
+
+/* Foot */
+.rec-foot {
+  padding: 2rem; margin: 3rem 0 4rem;
+  background: var(--paper-warm); border-radius: var(--radius);
+  text-align: center;
+}
+.rec-foot p { max-width: 42em; margin: 0.6rem auto 1.2rem; color: var(--ink-soft); line-height: 1.6; }
