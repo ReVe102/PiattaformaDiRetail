@@ -1,6 +1,7 @@
 import { Routes, Route, useLocation } from 'react-router-dom';
 import { AuthProvider } from './components/AuthContext.jsx';
 import { CartProvider } from './components/CartContext.jsx';
+import { NotificationProvider } from './components/NotificationContext.jsx';
 import Navbar from './components/Navbar.jsx';
 import Footer from './components/Footer.jsx';
 import Chatbot from './components/Chatbot.jsx';
@@ -12,7 +13,6 @@ import ProductDetail from './pages/ProductDetail.jsx';
 import Recommendations from './pages/Recommendations.jsx';
 import Search from './pages/Search.jsx';
 import Sentiment from './pages/Sentiment.jsx';
-import Marketing from './pages/Marketing.jsx';
 import Trends from './pages/Trends.jsx';
 import Pricing from './pages/Pricing.jsx';
 import ShopIntelligence from './pages/ShopIntelligence.jsx';
@@ -45,7 +45,6 @@ function Shell() {
           <Route path="/recommendations" element={<Recommendations />} />
           <Route path="/search" element={<Search />} />
           <Route path="/sentiment" element={<Sentiment />} />
-          <Route path="/marketing" element={<Marketing />} />
           <Route path="/trends" element={<Trends />} />
           <Route path="/pricing" element={<Pricing />} />
           <Route path="/shop-intelligence" element={<ShopIntelligence />} />
@@ -67,9 +66,11 @@ function Shell() {
 export default function App() {
   return (
     <AuthProvider>
-      <CartProvider>
-        <Shell />
-      </CartProvider>
+      <NotificationProvider>
+        <CartProvider>
+          <Shell />
+        </CartProvider>
+      </NotificationProvider>
     </AuthProvider>
   );
 }

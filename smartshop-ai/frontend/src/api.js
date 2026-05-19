@@ -53,8 +53,13 @@ export const api = {
   productInsights: (id) => request(`/sentiment/product/${id}/insights`),
   globalInsights: () => request('/sentiment/global/insights'),
 
-  campaign: (userId) => request(`/marketing/campaign/${userId}`),
-  segments: () => request('/marketing/segments'),
+  forYou: (userId) => request(`/marketing/for-you/${userId}`),
+  notifications: (userId) => request(`/marketing/notifications/${userId}`),
+  markNotificationsRead: (userId, ids) =>
+    request(`/marketing/notifications/${userId}/read`, {
+      method: 'POST',
+      body: JSON.stringify({ ids }),
+    }),
 
   emerging: () => request('/trends/emerging'),
   gaps: () => request('/trends/gaps'),

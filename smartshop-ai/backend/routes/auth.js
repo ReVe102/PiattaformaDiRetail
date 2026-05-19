@@ -63,17 +63,23 @@ router.post('/register', async (req, res) => {
   if (existing) return res.status(409).json({ error: 'Email già registrata' });
 
   const passwordHash = await bcrypt.hash(password, 10);
+  const now = new Date();
   const userDoc = {
     email: lower,
     passwordHash,
     name: name || lower.split('@')[0],
-    createdAt: new Date(),
+    createdAt: now,
     preferences: { categories: [], brands: [], favorite_notes: [], budget: null, gender: null },
     purchases: [],
     viewed: [],
     cart: [],
     segment: null,
     chat_context: {},
+    // Modulo 4 · 1-to-1 marketing: la finestra di sconto del 15% parte
+    // esattamente alla registrazione e dura 24h.
+    welcome_offer_started_at: now,
+    notifications_read: [],
+    last_for_you_signature: null,
   };
 
   const result = await col('users').insertOne(userDoc);

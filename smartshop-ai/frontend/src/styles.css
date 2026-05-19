@@ -788,3 +788,385 @@ h3 { font-size: clamp(1.25rem, 2vw, 1.5rem); line-height: 1.2; }
 .catalog-shop-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: clamp(1.25rem, 2.5vw, 2.25rem) clamp(1rem, 2vw, 1.5rem); }
 @media (max-width: 900px) { .catalog-shop-grid { grid-template-columns: repeat(2, 1fr); } }
 @media (max-width: 500px) { .catalog-shop-grid { grid-template-columns: 1fr; } }
+
+/* =========================================================
+   MODULO 4 · PER TE + NOTIFICHE
+   Sezione homepage personalizzata con sconto welcome 24h +
+   centro notifiche con campanella in navbar.
+   ========================================================= */
+
+/* Animazione voce di menu "Per Te" quando arriva una notifica nuova */
+.navbar nav a.navlink-pulse,
+.navbar .nav-left a.navlink-pulse {
+  animation: navlinkPulse 1.6s ease-out 2;
+  position: relative;
+}
+.navbar .nav-left a.navlink-pulse::after {
+  content: '';
+  position: absolute;
+  bottom: -2px; left: 0; right: 0;
+  height: 2px; background: var(--accent);
+  animation: navlinkBar 1.6s ease-out;
+}
+@keyframes navlinkPulse {
+  0%   { color: var(--ink-soft); transform: translateY(0); }
+  20%  { color: var(--accent-deep); transform: translateY(-2px); }
+  60%  { color: var(--accent-deep); transform: translateY(0); }
+  100% { color: var(--ink-soft); transform: translateY(0); }
+}
+@keyframes navlinkBar {
+  0%   { transform: scaleX(0); opacity: 0; }
+  30%  { transform: scaleX(1); opacity: 1; }
+  100% { transform: scaleX(1); opacity: 0; }
+}
+
+/* Campanella notifiche */
+.notification-wrap { position: relative; display: inline-flex; }
+.notification-bell { position: relative; }
+.notification-bell.has-unread { color: var(--ink); }
+.notification-badge {
+  position: absolute; top: 2px; right: 2px;
+  min-width: 18px; height: 18px; padding: 0 5px;
+  background: var(--berry); color: var(--paper);
+  border-radius: 999px; font-size: 10px;
+  font-weight: 700; display: flex; align-items: center; justify-content: center;
+  border: 2px solid var(--paper);
+  animation: badgePop 0.4s ease-out;
+}
+@keyframes badgePop {
+  0%   { transform: scale(0); }
+  60%  { transform: scale(1.25); }
+  100% { transform: scale(1); }
+}
+.notification-bell.bell-pulse { animation: bellShake 0.9s ease-out; }
+@keyframes bellShake {
+  0%, 100% { transform: rotate(0); }
+  15%      { transform: rotate(-14deg); }
+  30%      { transform: rotate(12deg); }
+  45%      { transform: rotate(-8deg); }
+  60%      { transform: rotate(6deg); }
+  75%      { transform: rotate(-3deg); }
+}
+
+/* Pannello notifiche */
+.notification-panel {
+  position: absolute; top: calc(100% + 8px); right: -8px;
+  width: 360px; max-width: calc(100vw - 1rem);
+  background: var(--paper); border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: 0 18px 40px rgba(14,14,14,0.14), 0 2px 6px rgba(14,14,14,0.04);
+  z-index: 200; overflow: hidden;
+  animation: panelDrop 0.18s ease-out;
+}
+@keyframes panelDrop {
+  from { opacity: 0; transform: translateY(-6px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.notification-panel-head {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 0.85rem 1rem; border-bottom: 1px solid var(--line-soft);
+  background: var(--paper-warm);
+}
+.notification-mark-all {
+  font-size: 0.72rem; letter-spacing: 0.08em;
+  text-transform: uppercase; color: var(--muted);
+  background: transparent; padding: 0;
+}
+.notification-mark-all:hover { color: var(--ink); }
+.notification-empty {
+  padding: 2rem 1rem; text-align: center; color: var(--muted);
+}
+.notification-empty p { font-family: var(--font-display); font-size: 1.05rem; margin: 0.5rem 0 0.25rem; color: var(--ink); }
+.notification-empty small { font-size: 0.8rem; }
+
+.notification-list { list-style: none; max-height: 420px; overflow-y: auto; }
+.notification-item {
+  display: grid; grid-template-columns: auto 1fr; gap: 0.85rem;
+  padding: 0.85rem 1rem; border-bottom: 1px solid var(--line-soft);
+  cursor: pointer; transition: background 0.15s;
+  position: relative;
+}
+.notification-item:last-child { border-bottom: none; }
+.notification-item:hover { background: var(--paper-warm); }
+.notification-item.unread { background: rgba(200,169,106,0.06); }
+.notification-item.unread:hover { background: rgba(200,169,106,0.12); }
+.notification-item.urgent::before {
+  content: ''; position: absolute; left: 0; top: 0; bottom: 0;
+  width: 3px; background: var(--berry);
+}
+.notification-icon {
+  width: 32px; height: 32px; border-radius: 50%;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: var(--paper-warm); color: var(--ink-soft);
+}
+.notification-icon.type-discount { background: var(--cream); color: var(--accent-deep); }
+.notification-icon.type-urgent   { background: rgba(122,58,58,0.12); color: var(--berry); }
+.notification-icon.type-update   { background: rgba(60,52,137,0.10); color: #3C3489; }
+
+.notification-body { min-width: 0; }
+.notification-title-row {
+  display: flex; align-items: center; gap: 0.5rem;
+  margin-bottom: 0.2rem;
+}
+.notification-title {
+  font-size: 0.92rem; color: var(--ink); font-weight: 600;
+  font-family: var(--font-body); line-height: 1.3;
+}
+.notification-dot {
+  width: 8px; height: 8px; border-radius: 50%;
+  background: var(--berry); flex-shrink: 0;
+  box-shadow: 0 0 0 0 rgba(122,58,58,0.4);
+  animation: dotPulse 1.8s ease-out infinite;
+}
+@keyframes dotPulse {
+  0%   { box-shadow: 0 0 0 0 rgba(122,58,58,0.45); }
+  70%  { box-shadow: 0 0 0 8px rgba(122,58,58,0); }
+  100% { box-shadow: 0 0 0 0 rgba(122,58,58,0); }
+}
+.notification-message {
+  font-size: 0.82rem; color: var(--ink-soft); line-height: 1.45;
+  margin: 0;
+}
+.notification-foot {
+  display: flex; justify-content: space-between; align-items: center;
+  margin-top: 0.4rem; font-size: 0.72rem;
+}
+.notification-time { color: var(--muted); letter-spacing: 0.04em; }
+.notification-cta {
+  color: var(--accent-deep); font-weight: 600;
+  letter-spacing: 0.04em;
+}
+
+/* =========================================================
+   Sezione "Per Te"
+   ========================================================= */
+.for-you-section { position: relative; }
+.for-you-section.highlight {
+  animation: forYouHighlight 1.4s ease-out;
+}
+@keyframes forYouHighlight {
+  0%   { background: rgba(200,169,106,0); }
+  30%  { background: rgba(200,169,106,0.08); }
+  100% { background: rgba(200,169,106,0); }
+}
+
+.for-you-head {
+  display: grid; grid-template-columns: 1fr auto;
+  gap: 2rem; align-items: end; margin-bottom: 2rem;
+}
+@media (max-width: 800px) {
+  .for-you-head { grid-template-columns: 1fr; }
+}
+.for-you-head-text .eyebrow { display: inline-flex; align-items: center; gap: 0.3rem; }
+.for-you-title { font-size: clamp(2rem, 4vw, 3.2rem); line-height: 1.05; margin: 0.5rem 0 0.4rem; }
+.for-you-title .fy-word {
+  display: inline-block;
+  opacity: 0; transform: translateY(20px);
+  animation: fyWordIn 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+}
+.for-you-title .fy-word:nth-child(1) { animation-delay: 0s; }
+.for-you-title .fy-word:nth-child(2) { animation-delay: 0.12s; }
+.for-you-title .fy-word:nth-child(3) { animation-delay: 0.24s; color: var(--accent-deep); }
+@keyframes fyWordIn {
+  to { opacity: 1; transform: translateY(0); }
+}
+.for-you-sub { max-width: 36em; margin-top: 0.3rem; font-size: 0.95rem; }
+
+/* Promo box (lato destro head) */
+.for-you-promo-box {
+  background: linear-gradient(135deg, var(--ink) 0%, #1a1a18 100%);
+  color: var(--paper); padding: 1.25rem 1.5rem;
+  border-radius: var(--radius);
+  min-width: 230px; text-align: center;
+  box-shadow: 0 18px 38px rgba(14,14,14,0.16);
+  position: relative; overflow: hidden;
+}
+.for-you-promo-box::before {
+  content: '';
+  position: absolute; inset: 0;
+  background: radial-gradient(circle at 20% 0%, rgba(200,169,106,0.3), transparent 60%);
+  pointer-events: none;
+}
+.for-you-promo-top {
+  display: inline-flex; align-items: center; gap: 0.4rem;
+  font-size: 0.7rem; letter-spacing: 0.14em;
+  text-transform: uppercase; color: var(--accent);
+  margin-bottom: 0.5rem; position: relative;
+}
+.for-you-promo-pct {
+  font-family: var(--font-display); font-style: italic;
+  font-size: 3rem; font-weight: 500; line-height: 1;
+  color: var(--paper); position: relative;
+  margin: 0.2rem 0;
+}
+.for-you-promo-code {
+  font-size: 0.78rem; color: var(--muted-soft);
+  margin: 0.4rem 0 0.8rem; position: relative;
+  letter-spacing: 0.04em;
+}
+.for-you-promo-code strong {
+  font-family: var(--font-display); font-style: italic;
+  color: var(--accent); font-size: 1rem;
+  letter-spacing: 0.06em;
+}
+
+/* Countdown */
+.for-you-countdown {
+  display: inline-flex; align-items: center; gap: 0.25rem;
+  font-size: 0.85rem; color: var(--paper);
+  position: relative;
+}
+.for-you-countdown.expired { color: var(--muted-soft); font-style: italic; }
+.for-you-countdown .cd-label {
+  font-size: 0.65rem; letter-spacing: 0.16em;
+  text-transform: uppercase; color: var(--muted-soft);
+  margin-right: 0.4rem;
+}
+.for-you-countdown .cd-cell {
+  background: rgba(255,255,255,0.08);
+  padding: 0.25rem 0.45rem; border-radius: var(--radius);
+  font-family: var(--font-display);
+  min-width: 38px; text-align: center;
+  display: inline-flex; align-items: baseline; gap: 0.1rem;
+}
+.for-you-countdown .cd-cell strong {
+  font-size: 1.1rem; font-weight: 500; color: var(--paper);
+  font-family: var(--font-display);
+}
+.for-you-countdown .cd-cell em {
+  font-style: normal; font-size: 0.6rem;
+  color: var(--muted-soft); text-transform: lowercase;
+}
+.for-you-countdown .cd-cell.pulse {
+  animation: cdPulse 1s ease-in-out infinite;
+}
+@keyframes cdPulse {
+  0%, 100% { background: rgba(255,255,255,0.08); }
+  50%      { background: rgba(200,169,106,0.25); }
+}
+.for-you-countdown .cd-sep {
+  color: var(--muted-soft); font-weight: 600;
+}
+
+/* Grid card "Per Te" */
+.for-you-grid {
+  display: grid; grid-template-columns: repeat(4, 1fr);
+  gap: clamp(1rem, 2vw, 1.5rem);
+}
+@media (max-width: 1100px) { .for-you-grid { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 560px)  { .for-you-grid { grid-template-columns: 1fr; } }
+
+.for-you-card {
+  background: var(--paper); border: 1px solid var(--line);
+  border-radius: var(--radius); overflow: hidden;
+  position: relative; cursor: pointer;
+  opacity: 0; transform: translateY(20px);
+  transition: opacity 0.5s ease, transform 0.5s cubic-bezier(0.2, 0.8, 0.2, 1),
+              border-color 0.2s, box-shadow 0.2s;
+  display: flex; flex-direction: column;
+}
+.for-you-card.reveal { opacity: 1; transform: translateY(0); }
+.for-you-card:hover {
+  border-color: var(--ink);
+  box-shadow: 0 12px 28px rgba(14,14,14,0.08);
+}
+.for-you-discount-badge {
+  position: absolute; top: 0.85rem; left: 0.85rem;
+  background: var(--berry); color: var(--paper);
+  padding: 0.35rem 0.7rem; font-size: 0.78rem;
+  font-weight: 700; letter-spacing: 0.05em;
+  border-radius: var(--radius-pill); z-index: 3;
+  font-family: var(--font-display); font-style: italic;
+  box-shadow: 0 4px 12px rgba(122,58,58,0.3);
+  animation: discountPop 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+  animation-delay: 0.6s;
+}
+@keyframes discountPop {
+  0%   { transform: scale(0) rotate(-20deg); opacity: 0; }
+  60%  { transform: scale(1.15) rotate(8deg); opacity: 1; }
+  100% { transform: scale(1) rotate(-4deg); }
+}
+.for-you-card-img {
+  aspect-ratio: 4/5; background: var(--paper-warm);
+  position: relative; overflow: hidden;
+}
+.for-you-card-img img {
+  width: 100%; height: 100%; object-fit: contain;
+  padding: 1rem; mix-blend-mode: multiply;
+  transition: transform 0.4s ease;
+}
+.for-you-card:hover .for-you-card-img img { transform: scale(1.04); }
+.for-you-card-placeholder {
+  width: 100%; height: 100%;
+  background: linear-gradient(135deg, var(--cream), var(--paper-warm));
+}
+.for-you-card-body { padding: 1rem 1.1rem 1.1rem; display: flex; flex-direction: column; gap: 0.4rem; flex: 1; }
+.for-you-card-meta {
+  font-size: 0.7rem; letter-spacing: 0.14em;
+  text-transform: uppercase; color: var(--muted);
+}
+.for-you-card-name {
+  font-family: var(--font-display); font-size: 1.15rem;
+  font-weight: 500; color: var(--ink); line-height: 1.2;
+}
+.for-you-card-reason {
+  font-size: 0.78rem; color: var(--accent-deep);
+  display: inline-flex; align-items: center; gap: 0.3rem;
+  margin: 0.15rem 0 0.3rem;
+  font-style: italic;
+}
+
+.for-you-price-row {
+  display: flex; align-items: baseline; gap: 0.6rem;
+  margin-top: 0.2rem;
+}
+.for-you-old-price {
+  font-size: 0.95rem; color: var(--muted-soft);
+  text-decoration: line-through;
+  text-decoration-thickness: 1.5px;
+  position: relative;
+  animation: strikeIn 0.7s ease-out backwards;
+  animation-delay: 0.8s;
+}
+@keyframes strikeIn {
+  from { text-decoration-color: transparent; }
+  to   { text-decoration-color: var(--berry); }
+}
+.for-you-new-price {
+  font-family: var(--font-display);
+  font-size: 1.45rem; font-weight: 500;
+  color: var(--ink); font-style: italic;
+  animation: newPriceIn 0.5s ease-out backwards;
+  animation-delay: 0.9s;
+}
+@keyframes newPriceIn {
+  from { transform: translateY(6px); opacity: 0; }
+  to   { transform: translateY(0); opacity: 1; }
+}
+.for-you-savings {
+  font-size: 0.78rem; color: var(--sage);
+  font-weight: 600; letter-spacing: 0.02em;
+}
+.for-you-add-btn {
+  margin-top: auto; padding: 0.7rem 1rem;
+  background: var(--ink); color: var(--paper);
+  border-radius: var(--radius-pill);
+  font-size: 0.72rem; letter-spacing: 0.16em;
+  text-transform: uppercase; font-weight: 500;
+  border: 1px solid var(--ink); transition: all 0.2s;
+}
+.for-you-add-btn:hover { background: var(--paper); color: var(--ink); }
+
+.for-you-foot {
+  display: flex; justify-content: space-between; align-items: center;
+  gap: 1.5rem; margin-top: 2rem; padding-top: 1.5rem;
+  border-top: 1px solid var(--line);
+  flex-wrap: wrap;
+}
+.for-you-foot p { flex: 1; min-width: 16em; font-size: 0.88rem; }
+
+.for-you-skeleton {
+  padding: 4rem 1rem; text-align: center;
+  font-family: var(--font-display); font-style: italic;
+  font-size: 1.2rem; color: var(--muted);
+}

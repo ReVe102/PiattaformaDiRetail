@@ -5,6 +5,7 @@ import { useAuth } from '../components/AuthContext.jsx';
 import ProductCard from '../components/ProductCard.jsx';
 import Bottle from '../components/Bottle.jsx';
 import Marquee from '../components/Marquee.jsx';
+import ForYouSection from '../components/ForYouSection.jsx';
 import {
   IconArrowRight, IconSparkle, IconLeaf, IconRefresh,
   IconSearch, IconChat, IconTrend, IconUser
@@ -102,6 +103,7 @@ export default function Home() {
   const newArrivals = products.filter(p => p.badge === 'NUOVO' || p.badge === 'EDIZIONE LIMITATA').slice(0, 4);
   const trendingNow = (trendData?.trends || trendData?.items || []).slice(0, 3);
   const showWelcome = params.get('welcome') === '1';
+  const focusForYou = params.get('focus') === 'for-you' || showWelcome;
 
   return (
     <>
@@ -168,6 +170,9 @@ export default function Home() {
 
       {/* MARQUEE */}
       <Marquee items={['Spedizione gratis 80€+','Consulente AI 24/7','Campioncini omaggio','Sistema refill -30%','Profumeria niche italiana']} />
+
+      {/* AI MODULE 4 · PER TE — personalizzato con sconto welcome 24h */}
+      <ForYouSection focusOnMount={focusForYou} />
 
       {/* AI MODULE: RICERCA */}
       <section className="container section-tight">
@@ -381,23 +386,6 @@ export default function Home() {
         </div>
       </section>
 
-      {/* AI MODULE: MARKETING */}
-      {isAuthenticated && (
-        <section className="container section-tight">
-          <div className="ai-module-strip" style={{ background: 'var(--ink)', color: 'var(--paper)' }}>
-            <div>
-              <span className="eyebrow" style={{ color: 'var(--muted-soft)' }}>Modulo AI · Marketing 1:1</span>
-              <h2 className="italic mt-2" style={{ color: 'var(--paper)' }}>Email pensate solo per te.</h2>
-              <p style={{ color: 'var(--muted-soft)', marginTop: '0.75rem' }}>Il prossimo email che ti mandiamo è scritto da un'AI in base ai tuoi gusti reali. Niente newsletter generiche.</p>
-            </div>
-            <div className="ai-module-cta">
-              <button className="btn btn-outline" style={{ borderColor: 'var(--paper)', color: 'var(--paper)' }} onClick={() => navigate('/marketing')}>
-                Vedi un esempio
-              </button>
-            </div>
-          </div>
-        </section>
-      )}
     </>
   );
 }

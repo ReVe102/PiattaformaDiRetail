@@ -67,7 +67,7 @@ export default function Footer() {
             <li><a href="#">Sostenibilità</a></li>
             <li><a href="#">Refill & Riciclo</a></li>
             <li><a href="#">Programma fedeltà</a></li>
-            <li><Link to="/marketing">Refer a friend</Link></li>
+            <li><Link to="/?focus=for-you">Sconto di benvenuto</Link></li>
           </ul>
         </div>
 
