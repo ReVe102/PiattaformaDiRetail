@@ -1,7 +1,9 @@
-import { useMemo } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate, Navigate } from 'react-router-dom';
 import { useAuth } from '../components/AuthContext.jsx';
 import { useDiscounts } from '../components/DiscountContext.jsx';
+import { useNotifications } from '../components/NotificationContext.jsx';
+import { api } from '../api.js';
 import {
   IconSparkle, IconArrowRight, IconUser, IconHeart, IconCart,
   IconSearch, IconChat, IconStar, IconLeaf, IconRefresh, IconTag,
@@ -11,16 +13,20 @@ import {
 /**
  * Account · pagina profilo utente
  * --------------------------------------------------------------------
- * Niente raccomandazioni di prodotti qui (quelle vivono in /recommendations).
- * Questa e' la pagina identita': chi sono io per Esential AI?
+ * Pagina identita': chi sono io per Essential AI?
  *
  * Sezioni:
- *   1. Hero: avatar con iniziali + segment badge + status membership
- *   2. Stat strip: acquisti, visti, carrello, sconto attivo (se in finestra)
- *   3. Profilo olfattivo come mood-board (6 micro-card)
+ *   1. Hero: avatar con iniziali + status membership
+ *   2. Stat strip: contatori COERENTI fetchati dal backend (acquisti,
+ *      profumi esplorati, profumi amati, messaggi chat con Aria)
+ *   3. Profilo olfattivo come mood-board (5 micro-card, una per domanda)
  *   4. Note amate vs note evitate (2 colonne visuali)
- *   5. Sezione account (email, gestione, esci)
+ *   5. Settings account
  *   6. CTA al Per Te (i prodotti sono li')
+ *
+ * I contatori vengono dal nuovo endpoint /for-you che restituisce stats
+ * cosi' il numero di domande risposte dell'onboarding e' coerente con
+ * quello effettivamente compilato.
  */
 
 const FAMILY_META = {
@@ -31,19 +37,6 @@ const FAMILY_META = {
   gourmand:   { label: 'Gourmand',  emoji: '●', tint: '#BA7517' },
 };
 
-const SEASON_META = {
-  primavera: { label: 'Primavera', tint: '#8a9b78' },
-  estate:    { label: 'Estate',    tint: '#c8a96a' },
-  autunno:   { label: 'Autunno',   tint: '#854F0B' },
-  inverno:   { label: 'Inverno',   tint: '#3C3489' },
-};
-
-const SILLAGE_META = {
-  discreta: { label: 'Discreta', dots: 1 },
-  media:    { label: 'Media',    dots: 2 },
-  intensa:  { label: 'Intensa',  dots: 3 },
-};
-
 const MOOD_META = {
   elegante: 'Elegante',
   sensuale: 'Sensuale',
@@ -52,7 +45,13 @@ const MOOD_META = {
   creativo: 'Creativo',
 };
 
-/** Genera 2 iniziali colorate per l'avatar. */
+const OCCASION_META = {
+  giorno: 'Quotidiano',
+  sera:   'Sera',
+  estate: 'Estate',
+  tutti:  'Sempre',
+};
+
 function avatarInitials(name) {
   if (!name) return '?';
   return name.trim().split(/\s+/).slice(0, 2).map(s => s[0]).join('').toUpperCase();
@@ -69,24 +68,36 @@ export default function Account() {
   const navigate = useNavigate();
   const { user, logout, isAuthenticated } = useAuth();
   const { welcomeOffer, promoCode } = useDiscounts();
+  const { activityTick } = useNotifications();
+
+  // Fetch /for-you per gli stats coerenti (chat messages, # domande risposte)
+  const [stats, setStats] = useState(null);
+  const userId = user?._id || user?.id;
+  useEffect(() => {
+    if (!isAuthenticated || !userId) return;
+    let cancelled = false;
+    api.forYou(userId)
+      .then(d => { if (!cancelled) setStats(d.stats); })
+      .catch(() => { if (!cancelled) setStats(null); });
+    return () => { cancelled = true; };
+  }, [isAuthenticated, userId, activityTick]); // si aggiorna real-time
 
   if (!isAuthenticated) return <Navigate to="/login" replace />;
 
   const prefs = user.preferences || {};
-  const stats = {
-    purchases: (user.purchases || []).length,
-    viewed: (user.viewed || []).length,
-    cart: (user.cart || []).length,
-    loved: (prefs.loved_perfumes || []).length,
-  };
-
   const family = FAMILY_META[prefs.favorite_family] || null;
-  const season = SEASON_META[prefs.favorite_season] || null;
-  const sillage = SILLAGE_META[prefs.sillage] || null;
   const moodLabel = MOOD_META[prefs.mood] || null;
+  const occasionLabel = OCCASION_META[prefs.favorite_occasion] || prefs.favorite_occasion || null;
   const memberSince = fmtDate(user.createdAt);
-
   const welcomeActive = welcomeOffer?.active;
+
+  // Contatori — usa stats dal backend (coerenti col reale) con fallback al user doc
+  const purchasesCount = stats?.purchases ?? (user.purchases || []).length;
+  const viewedCount    = stats?.viewed    ?? (user.viewed || []).length;
+  const chatCount      = stats?.chat_messages ?? 0;
+  const lovedCount     = (prefs.loved_perfumes || []).length;
+  const answered       = stats?.onboarding_answered ?? 0;
+  const totalQuestions = stats?.onboarding_total ?? 6;
 
   return (
     <div className="container account-page">
@@ -99,7 +110,7 @@ export default function Account() {
             <span>{avatarInitials(user.name || user.email)}</span>
           </div>
           <div className="account-hero-text">
-            <span className="eyebrow"><IconSparkle width={11} height={11} /> Membro Esential AI</span>
+            <span className="eyebrow"><IconSparkle width={11} height={11} /> Membro Essential AI</span>
             <h1 className="italic">{user.name || 'Profilo'}</h1>
             <p className="account-hero-meta">
               {user.email}
@@ -107,7 +118,6 @@ export default function Account() {
             </p>
           </div>
 
-          {/* Box sconto attivo se nella finestra 24h */}
           {welcomeActive && (
             <div className="account-welcome-pill">
               <IconTag width={14} height={14} />
@@ -120,12 +130,12 @@ export default function Account() {
         </div>
       </section>
 
-      {/* ─── STATS ─────────────────────────────────────────────── */}
+      {/* ─── STATS COERENTI ───────────────────────────────────────── */}
       <section className="account-stats">
-        <StatCard icon={IconCart}   label="Acquisti"        value={stats.purchases} accent="#3C3489" />
-        <StatCard icon={IconSearch} label="Profumi esplorati" value={stats.viewed} accent="#0F6E56" />
-        <StatCard icon={IconHeart}  label="Profumi amati"   value={stats.loved}   accent="#993556" />
-        <StatCard icon={IconChat}   label="Chat con Aria"   value={user.chat_context && Object.keys(user.chat_context).length > 0 ? '✓' : '—'} accent="#854F0B" />
+        <StatCard icon={IconCart}   label="Acquisti"          value={purchasesCount} accent="#3C3489" />
+        <StatCard icon={IconSearch} label="Profumi esplorati" value={viewedCount}    accent="#0F6E56" />
+        <StatCard icon={IconHeart}  label="Profumi amati"     value={lovedCount}     accent="#993556" />
+        <StatCard icon={IconChat}   label="Messaggi con Aria" value={chatCount}      accent="#854F0B" />
       </section>
 
       {/* ─── PROFILO OLFATTIVO (MOOD BOARD) ───────────────────── */}
@@ -135,8 +145,10 @@ export default function Account() {
             <span className="eyebrow">Mood board</span>
             <h2 className="italic">Il tuo profilo olfattivo</h2>
             <p className="text-muted account-section-sub">
-              Composto dalle {Object.keys(prefs).filter(k => prefs[k]).length} risposte dell'onboarding.
-              <button className="link-inline" onClick={() => navigate('/onboarding')}>Aggiornalo</button>
+              {answered} su {totalQuestions} risposte dell'onboarding compilate.
+              <button className="link-inline" onClick={() => navigate('/onboarding')}>
+                {answered < totalQuestions ? 'Completalo' : 'Aggiornalo'}
+              </button>
             </p>
           </div>
         </div>
@@ -162,31 +174,17 @@ export default function Account() {
           <MoodTile
             label="Occasione"
             value={prefs.favorite_occasion}
-            display={prefs.favorite_occasion ? prefs.favorite_occasion.charAt(0).toUpperCase() + prefs.favorite_occasion.slice(1) : null}
-          />
-          <MoodTile
-            label="Stagione"
-            value={prefs.favorite_season}
-            display={season ? season.label : null}
-            tint={season?.tint}
-          />
-          <MoodTile
-            label="Sillage"
-            value={prefs.sillage}
-            display={sillage ? sillage.label : null}
-            decoration={sillage ? (
-              <div className="sillage-dots">
-                {[1, 2, 3].map(n => (
-                  <span key={n} className={`sillage-dot ${n <= sillage.dots ? 'active' : ''}`} />
-                ))}
-              </div>
-            ) : null}
+            display={occasionLabel}
           />
           <MoodTile
             label="Mood"
             value={prefs.mood}
             display={moodLabel}
-            wide
+          />
+          <MoodTile
+            label="Note da evitare"
+            value={(prefs.avoided_notes || []).length > 0 ? prefs.avoided_notes[0] : null}
+            display={(prefs.avoided_notes || []).length > 0 ? prefs.avoided_notes[0] : null}
           />
         </div>
       </section>

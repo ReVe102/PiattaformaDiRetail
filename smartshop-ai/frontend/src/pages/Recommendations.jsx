@@ -241,8 +241,9 @@ export default function Recommendations() {
   // quando l'AI rileva un vero cambio di gusto (taste shift detection).
   const aiPicks = data.ai_picks || [];
   const aiMeta = data.ai_picks_meta || {};
-  const aiExplanation = extras?.explanation;
-  const affinityNotes = extras?.affinity_notes || {};
+
+  // Contatori reali dal backend (coerenti col profilo)
+  const stats = data.stats || {};
 
   return (
     <div className="container">
@@ -388,54 +389,6 @@ export default function Recommendations() {
               <AiPickCard key={p.id} product={p} onClick={() => navigate(`/product/${p.id}`)} />
             ))}
           </div>
-
-          {/* Pillola "stato selezione" */}
-          <div className="rec-stability-hint">
-            <span className="rec-stability-dot" />
-            <span>
-              {aiMeta.last_refreshed_at
-                ? <>Selezione bloccata · ultima rigenerazione {new Date(aiMeta.last_refreshed_at).toLocaleDateString('it-IT', { day: 'numeric', month: 'short' })}</>
-                : 'Selezione bloccata sul tuo profilo attuale'}
-            </span>
-          </div>
-
-          {/* Spiegazione AI + affinity readout */}
-          {(aiExplanation || Object.keys(affinityNotes).length > 0) && (
-            <div className="rec-ai-explain">
-              <div className="rec-ai-explain-text">
-                <span className="eyebrow">Come ha ragionato il motore</span>
-                {aiExplanation && (
-                  <p className="rec-ai-explain-body">{aiExplanation}</p>
-                )}
-              </div>
-
-              {Object.keys(affinityNotes).length > 0 && (
-                <div className="rec-ai-affinity">
-                  <span className="eyebrow">Note dello storico</span>
-                  <div className="rec-ai-affinity-bars">
-                    {Object.entries(affinityNotes)
-                      .sort((a, b) => b[1] - a[1])
-                      .slice(0, 5)
-                      .map(([note, count], _i, arr) => {
-                        const max = arr[0][1];
-                        const pct = Math.round((count / max) * 100);
-                        return (
-                          <div key={note} className="rec-affinity-bar">
-                            <div className="rec-affinity-bar-head">
-                              <span>{note}</span>
-                              <em>×{count}</em>
-                            </div>
-                            <div className="rec-affinity-bar-track">
-                              <span className="rec-affinity-bar-fill" style={{ width: `${pct}%` }} />
-                            </div>
-                          </div>
-                        );
-                      })}
-                  </div>
-                </div>
-              )}
-            </div>
-          )}
         </section>
       )}
 
@@ -472,42 +425,45 @@ export default function Recommendations() {
         </ul>
       </section>
 
-      {/* ─── PERCHE' TI ABBIAMO RICONOSCIUTO ──────────────────── */}
+      {/* ─── COSA ABBIAMO USATO DI TE (contatori coerenti) ─────── */}
       <section className="rec-section rec-signals">
         <div className="section-header">
           <div className="title-block">
             <span className="eyebrow">I segnali letti dall'AI</span>
             <h2 className="italic">Cosa abbiamo usato di te</h2>
+            <p className="text-muted mt-1">
+              Le 4 fonti che alimentano le tue raccomandazioni in questo momento.
+            </p>
           </div>
         </div>
         <div className="rec-signals-grid">
           <SignalCard
             icon={IconUser}
-            label="Preferenze onboarding"
-            value={Object.keys(user?.preferences || {}).filter(k => user?.preferences?.[k]).length}
-            unit="campi compilati"
-            present={(data.based_on || []).includes('preferenze onboarding')}
+            label="Onboarding"
+            value={`${stats.onboarding_answered ?? 0}/${stats.onboarding_total ?? 6}`}
+            unit="risposte compilate"
+            present={(stats.onboarding_answered ?? 0) > 0}
           />
           <SignalCard
             icon={IconSearch}
             label="Profumi esplorati"
-            value={(user?.viewed || []).length}
+            value={stats.viewed ?? 0}
             unit="visti di recente"
-            present={(data.based_on || []).some(s => s.includes('esplorati'))}
+            present={(stats.viewed ?? 0) > 0}
           />
           <SignalCard
             icon={IconChat}
-            label="Conversazioni con Aria"
-            value={(data.based_on || []).find(s => s.includes('messaggi'))?.match(/\d+/)?.[0] || 0}
-            unit="messaggi letti"
-            present={(data.based_on || []).some(s => s.includes('messaggi'))}
+            label="Chat con Aria"
+            value={stats.chat_messages ?? 0}
+            unit="messaggi inviati"
+            present={(stats.chat_messages ?? 0) > 0}
           />
           <SignalCard
             icon={IconHeart}
-            label="Acquisti precedenti"
-            value={(user?.purchases || []).length}
+            label="Acquisti"
+            value={stats.purchases ?? 0}
             unit="profumi gia' tuoi"
-            present={(data.based_on || []).some(s => s.includes('acquisti'))}
+            present={(stats.purchases ?? 0) > 0}
           />
         </div>
       </section>

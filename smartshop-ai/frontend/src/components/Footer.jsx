@@ -25,7 +25,7 @@ export default function Footer() {
           <div className="footer-news-text">
             <h2>Crea il profilo,<br/>−15% riservato.</h2>
             <p className="text-muted mt-2">
-              Inserisci la tua email per attivare il tuo profilo Esential AI e ricevere
+              Inserisci la tua email per attivare il tuo profilo Essential AI e ricevere
               uno <strong>sconto del 15%</strong> sui profumi scelti dall'AI per te (valido 24 ore).
             </p>
           </div>
@@ -89,12 +89,12 @@ export default function Footer() {
             <strong>b<sup>•</sup></strong>
             <p>Usiamo il font <em>Atkinson Hyperlegible</em> del Braille Institute per rendere la lettura più accessibile a chi ha disabilità visive.</p>
           </div>
-          <div className="footer-logo-handwritten brand-wordmark">Esential <span className="ai">AI</span></div>
+          <div className="footer-logo-handwritten brand-wordmark">Essential <span className="ai">AI</span></div>
         </div>
       </div>
 
       <div className="footer-bottom-v2">
-        <span>© 2026 Esential AI · MVP dimostrativo</span>
+        <span>© 2026 Essential AI · MVP dimostrativo</span>
         <span>Italia · React · Node · Python</span>
       </div>
     </footer>

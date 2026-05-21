@@ -1754,7 +1754,7 @@ h3 { font-size: clamp(1.25rem, 2vw, 1.5rem); line-height: 1.2; }
   margin-top: 0.25rem; position: relative;
 }
 
-/* Logo brand Esential AI */
+/* Logo brand Essential AI */
 .logo-brand {
   font-family: var(--font-display);
   font-style: italic;
@@ -2250,21 +2250,8 @@ h3 { font-size: clamp(1.25rem, 2vw, 1.5rem); line-height: 1.2; }
   border-radius: 99px;
   animation: freshPulse 1.6s ease-out infinite;
 }
-.rec-stability-hint {
-  display: inline-flex; align-items: center; gap: 0.45rem;
-  margin: -0.5rem 0 1.5rem;
-  padding: 0.45rem 0.85rem;
-  background: var(--paper);
-  border: 1px solid var(--line);
-  border-radius: 99px;
-  font-size: 0.75rem; color: var(--muted);
-  letter-spacing: 0.04em;
-}
-.rec-stability-dot {
-  width: 6px; height: 6px; border-radius: 50%;
-  background: var(--sage);
-  box-shadow: 0 0 0 3px rgba(138,155,120,0.18);
-}
+/* .rec-stability-hint / .rec-stability-dot — rimossi: la "selezione bloccata"
+   non era utile all'utente. La stabilita' e' implicita nella selezione stessa. */
 @keyframes freshPulse {
   0%, 100% { box-shadow: 0 0 0 0 rgba(138,155,120,0.5); }
   60%      { box-shadow: 0 0 0 6px rgba(138,155,120,0); }
@@ -2381,54 +2368,6 @@ h3 { font-size: clamp(1.25rem, 2vw, 1.5rem); line-height: 1.2; }
    resta in alto a destra — gia' impostato. Quando e' su AI pick (badge AI in
    alto a sinistra) idem. Non serve nessun override. */
 
-/* Box "Come ha ragionato il motore" */
-.rec-ai-explain {
-  background: var(--paper);
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  padding: 1.5rem 1.75rem;
-  display: grid;
-  grid-template-columns: 1.5fr 1fr;
-  gap: 2rem;
-  align-items: start;
-}
-@media (max-width: 800px) { .rec-ai-explain { grid-template-columns: 1fr; } }
-
-.rec-ai-explain-body {
-  margin-top: 0.6rem;
-  font-size: 0.95rem; line-height: 1.65;
-  color: var(--ink-soft);
-  font-family: var(--font-display);
-  font-style: italic;
-}
-
-.rec-ai-affinity { display: flex; flex-direction: column; gap: 0.6rem; }
-.rec-ai-affinity-bars {
-  display: flex; flex-direction: column; gap: 0.55rem;
-  margin-top: 0.4rem;
-}
-.rec-affinity-bar { font-size: 0.85rem; }
-.rec-affinity-bar-head {
-  display: flex; justify-content: space-between;
-  align-items: baseline; margin-bottom: 0.2rem;
-  color: var(--ink);
-}
-.rec-affinity-bar-head em {
-  font-style: normal; font-size: 0.72rem;
-  color: var(--muted); letter-spacing: 0.04em;
-}
-.rec-affinity-bar-track {
-  height: 4px; background: var(--line);
-  border-radius: 999px; overflow: hidden;
-}
-.rec-affinity-bar-fill {
-  display: block; height: 100%;
-  background: linear-gradient(90deg, var(--accent) 0%, var(--accent-deep) 100%);
-  border-radius: 999px;
-  animation: barIn 0.8s cubic-bezier(0.2, 0.8, 0.2, 1);
-  transform-origin: left center;
-}
-@keyframes barIn {
-  from { transform: scaleX(0); }
-  to   { transform: scaleX(1); }
-}
+/* .rec-ai-explain / .rec-affinity-* — rimossi: la spiegazione generica e
+   le barre note dello storico non aggiungevano valore. Il match % per
+   prodotto e la lista "perche' proprio questi" gia' coprono il bisogno. */

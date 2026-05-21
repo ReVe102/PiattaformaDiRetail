@@ -110,73 +110,144 @@ function collectAffinity(user, chatMessages) {
   return { prefs, purchases, viewed, cart, loved, noteFreq, familyFreq, brandFreq };
 }
 
-/* ─── Selezione personalizzata ──────────────────────────────────────── */
+/* ─── Filtri "hard" del questionario ─────────────────────────────────
+ *
+ * Logica a cascata:
+ *   1. genere (hard, inclusivo) —
+ *        uomo  → profumi "uomo" + "unisex"
+ *        donna → profumi "donna" + "unisex"
+ *        unisex → tutto (uomo + donna + unisex)
+ *      I prodotti unisex vanno bene per chiunque, quindi compaiono sempre.
+ *      Mai pero' un profumo "donna" appare per chi ha scelto "uomo" o viceversa.
+ *   2. note evitate (sempre hard)
+ *   3. famiglia preferita (hard se ci sono ≥ N candidati)
+ *   4. budget (hard se ci sono ancora ≥ N candidati)
+ *   5. occasione (soft, via scoring)
+ *
+ * Quando un livello lascerebbe meno di N candidati, il vincolo viene
+ * rilassato a "soft" (passa allo scoring di scoreProductForUser).
+ * Genere e avoid_notes non vengono MAI sciolti.
+ */
+function isGenderCompatible(product, userGender) {
+  // Nessuna preferenza utente o l'utente ha scelto "unisex": passa tutto
+  if (!userGender || userGender === 'unisex') return true;
+  // Prodotti senza dichiarazione passano (fail-safe)
+  if (!product.gender) return true;
+  const pg = String(product.gender).toLowerCase();
+  // I prodotti unisex sono adatti a tutti
+  if (pg === 'unisex') return true;
+  // Per il resto: matchare il genere scelto dall'utente
+  return pg === String(userGender).toLowerCase();
+}
 
-function pickForYou(affinity, count = FOR_YOU_PRODUCT_COUNT) {
-  const { prefs, purchases, viewed, cart, loved, noteFreq, familyFreq } = affinity;
+function hasAvoidedNotes(product, avoidNotes) {
+  if (!avoidNotes || avoidNotes.length === 0 || !product.notes) return false;
+  const blob = [
+    ...(product.notes.top || []),
+    ...(product.notes.heart || []),
+    ...(product.notes.base || []),
+  ].join(' ').toLowerCase();
+  return avoidNotes.some(av => blob.includes(av));
+}
 
-  const ownedIds = new Set([
+/**
+ * filterCandidatesCascade
+ * --------------------------------------------------------------------
+ * Applica i filtri del questionario in ordine di priorita' decrescente,
+ * rilassandone uno alla volta finche' non si raggiunge una soglia minima
+ * di candidati. Restituisce sempre l'array piu' ristretto possibile in
+ * cui ci siano almeno `minCandidates` prodotti.
+ */
+function filterCandidatesCascade(affinity, excludeIds = [], minCandidates = 10) {
+  const { prefs, purchases, loved } = affinity;
+  const skip = new Set([
+    ...excludeIds,
     ...purchases.map(p => p.id),
     ...loved.map(p => p.id),
   ]);
   const avoidNotes = (prefs.avoided_notes || []).map(s => String(s).toLowerCase());
-  const gender = (prefs.gender || '').toLowerCase();
+  const userGender = (prefs.gender || '').toLowerCase();
+  const family = prefs.favorite_family;
   const budget = Number(prefs.budget) || null;
 
-  const scored = DB.products
-    .filter(p => !ownedIds.has(p.id))
-    .filter(p => {
-      if (avoidNotes.length === 0 || !p.notes) return true;
-      const blob = [...(p.notes.top || []), ...(p.notes.heart || []), ...(p.notes.base || [])]
-        .join(' ').toLowerCase();
-      return !avoidNotes.some(av => blob.includes(av));
-    })
+  // ─── STEP 1 — HARD inderogabile ─────────────────────────────────
+  // Genere (strict) + note evitate + esclusi (acquisti / amati).
+  // Questo livello non viene MAI rilassato: l'utente sceglie "uomo",
+  // vede SOLO profumi "uomo"; sceglie "donna", vede SOLO "donna".
+  const baseFiltered = DB.products
+    .filter(p => !skip.has(p.id))
+    .filter(p => isGenderCompatible(p, userGender))
+    .filter(p => !hasAvoidedNotes(p, avoidNotes));
+
+  // ─── STEP 2 — TUTTI i vincoli ───────────────────────────────────
+  // Famiglia esatta + budget esatto. Caso ideale.
+  const all = baseFiltered.filter(p => {
+    const familyOk = !family || p.category === family;
+    const budgetOk = !budget || p.price <= budget;
+    return familyOk && budgetOk;
+  });
+  if (all.length >= minCandidates) return all;
+
+  // ─── STEP 3 — famiglia + budget allentato (+30%) ────────────────
+  // Manteniamo la famiglia che ha priorita' sul budget.
+  const familyRelaxBudget = baseFiltered.filter(p => {
+    const familyOk = !family || p.category === family;
+    const budgetOk = !budget || p.price <= budget * 1.3;
+    return familyOk && budgetOk;
+  });
+  if (familyRelaxBudget.length >= minCandidates) return familyRelaxBudget;
+
+  // ─── STEP 4 — solo famiglia ─────────────────────────────────────
+  // Manteniamo la famiglia, sciogliamo il budget.
+  const familyOnly = baseFiltered.filter(p => !family || p.category === family);
+  if (familyOnly.length >= minCandidates) return familyOnly;
+
+  // ─── STEP 5 — solo budget allentato (+20%) ──────────────────────
+  // Sciogliamo la famiglia (esauriti i candidati). Manteniamo budget.
+  const budgetOnly = baseFiltered.filter(p => !budget || p.price <= budget * 1.2);
+  if (budgetOnly.length >= minCandidates) return budgetOnly;
+
+  // ─── STEP 6 — base (solo genere + avoid) ────────────────────────
+  // Lo scoring di scoreProductForUser fara' il resto del lavoro.
+  return baseFiltered;
+}
+
+/* ─── Selezione personalizzata ──────────────────────────────────────── */
+
+/**
+ * pickForYou
+ * --------------------------------------------------------------------
+ * Sceglie i 4 profumi che meglio rispecchiano il profilo dell'utente per
+ * la welcome offer al -15%. Usa scoreProductForUser (la stessa funzione
+ * degli AI picks) cosi' i 4 sono davvero i top match sull'onboarding:
+ *   - famiglia preferita (peso massimo 3.5)
+ *   - note olfattive ricorrenti (massimo 4)
+ *   - genere (1.2)
+ *   - budget (1.5)
+ *   - occasione (0.8)
+ *   - stagione (0.6)
+ *   - rating qualita' (×0.25)
+ *   - viste/carrello dello storico (1.2 / 2)
+ *
+ * Cart override: se l'utente ha un prodotto nel carrello, lo forziamo
+ * nella selezione (cosi' lo sconto include il prodotto a cui era gia'
+ * interessato).
+ *
+ * Fallback "utente vergine": se non c'e' nessuna preferenza e nessun
+ * segnale, restituiamo i top rated del catalogo.
+ */
+function pickForYou(affinity, count = FOR_YOU_PRODUCT_COUNT) {
+  const { prefs, purchases, cart, loved } = affinity;
+
+  const ownedIds = [...purchases.map(p => p.id), ...loved.map(p => p.id)];
+
+  // Cascata di filtri: gender + avoid + (famiglia se possibile) + (budget se possibile)
+  // Servono almeno (count + 6) candidati per dare scelta sia a welcome che ad ai picks
+  const candidates = filterCandidatesCascade(affinity, ownedIds, count + 6);
+
+  const scored = candidates
     .map(p => {
-      let score = (p.rating || 4) * 0.4;
-      const reasons = [];
-
-      if (p.notes) {
-        let noteScore = 0;
-        const matchedNotes = [];
-        for (const n of [...(p.notes.top || []), ...(p.notes.heart || []), ...(p.notes.base || [])]) {
-          const k = String(n).toLowerCase();
-          const w = noteFreq[k] || 0;
-          if (w > 0) {
-            noteScore += w * 1.1;
-            if (matchedNotes.length < 2) matchedNotes.push(n);
-          }
-        }
-        score += noteScore;
-        if (matchedNotes.length > 0) {
-          reasons.push(`note che ami: ${matchedNotes.join(', ')}`);
-        }
-      }
-
-      if (p.category && familyFreq[p.category]) {
-        score += familyFreq[p.category] * 1.3;
-        reasons.push(`famiglia ${p.category}`);
-      }
-      if (prefs.favorite_family && p.category === prefs.favorite_family) {
-        score += 2.5;
-        if (!reasons.find(r => r.startsWith('famiglia'))) {
-          reasons.push(`la tua famiglia preferita (${p.category})`);
-        }
-      }
-      if (gender && p.gender && (p.gender === gender || p.gender === 'unisex')) {
-        score += 1.0;
-      }
-      if (budget && p.price && p.price <= budget) {
-        score += 1.5;
-        reasons.push(`nel tuo budget €${budget}`);
-      }
-      if (viewed.find(v => v.id === p.id)) {
-        score += 2;
-        reasons.push('lo hai gia esplorato');
-      }
-      if (cart.find(c => c.id === p.id)) {
-        score += 4;
-        reasons.unshift('era nel tuo carrello');
-      }
+      const { score, reasons } = scoreProductForUser(p, affinity);
       return { product: p, score, reasons };
     })
     .sort((a, b) => b.score - a.score);
@@ -184,10 +255,12 @@ function pickForYou(affinity, count = FOR_YOU_PRODUCT_COUNT) {
   const result = [];
   const cartItem = cart[0];
   if (cartItem) {
+    // Forza il prodotto in carrello come primo (con motivo dedicato)
+    const { reasons } = scoreProductForUser(cartItem, affinity);
     result.push({
       product: cartItem,
       score: 999,
-      reasons: ['era nel tuo carrello'],
+      reasons: ['era nel tuo carrello', ...reasons].slice(0, 3),
     });
   }
   for (const s of scored) {
@@ -195,12 +268,19 @@ function pickForYou(affinity, count = FOR_YOU_PRODUCT_COUNT) {
     if (!result.find(r => r.product.id === s.product.id)) result.push(s);
   }
 
-  // Utente vergine: top rated
-  if (result.length === 0) {
+  // Utente vergine (nessuna preferenza, nessun segnale): top rated
+  const totalSignal =
+    Object.keys(prefs || {}).filter(k => prefs[k]).length +
+    purchases.length + loved.length + cart.length;
+  if (result.length === 0 || totalSignal === 0) {
     return [...DB.products]
       .sort((a, b) => (b.rating || 0) - (a.rating || 0))
       .slice(0, count)
-      .map(p => ({ product: p, score: p.rating || 0, reasons: ['fra i piu amati della boutique'] }));
+      .map(p => ({
+        product: p,
+        score: p.rating || 0,
+        reasons: ['fra i piu amati della boutique']
+      }));
   }
 
   return result.slice(0, count);
@@ -385,7 +465,9 @@ function scoreProductForUser(product, affinity) {
     }
   }
 
-  // 3. Genere
+  // 3. Genere (il filtro hard precede lo scoring: qui solo conferma il match).
+  //    Match esatto: +1.2. Unisex compatibile con uomo o donna: +0.6
+  //    (presente ma con peso inferiore rispetto a un match esatto).
   if (prefs.gender && product.gender) {
     if (product.gender === prefs.gender) score += 1.2;
     else if (product.gender === 'unisex') score += 0.6;
@@ -458,22 +540,12 @@ function scoreToPct(score) {
  * pesa fortemente le preferenze esplicite (famiglia, budget, gender, ecc.).
  */
 function pickAiHistory(affinity, excludeIds = [], count = 6) {
-  const { prefs, purchases, loved } = affinity;
-  const skip = new Set([
-    ...excludeIds,
-    ...purchases.map(p => p.id),
-    ...loved.map(p => p.id),
-  ]);
-  const avoidNotes = (prefs.avoided_notes || []).map(s => String(s).toLowerCase());
+  // Cascata di filtri identica a pickForYou: gender (hard), avoid (hard),
+  // famiglia+budget (hard se ≥10 candidati). Per gli AI picks il pool e'
+  // gia' ridotto dalle 4 della welcome.
+  const candidates = filterCandidatesCascade(affinity, excludeIds, count + 2);
 
-  const scored = DB.products
-    .filter(p => !skip.has(p.id))
-    .filter(p => {
-      if (avoidNotes.length === 0 || !p.notes) return true;
-      const blob = [...(p.notes.top || []), ...(p.notes.heart || []), ...(p.notes.base || [])]
-        .join(' ').toLowerCase();
-      return !avoidNotes.some(av => blob.includes(av));
-    })
+  const scored = candidates
     .map(p => {
       const { score, reasons } = scoreProductForUser(p, affinity);
       return {
@@ -577,18 +649,35 @@ router.get('/for-you/:userId', async (req, res) => {
     let welcomeReasonsById = {};
     let wasJustLocked = false;
 
-    if (Array.isArray(user.welcome_selection_ids) && user.welcome_selection_ids.length > 0) {
-      // Hydrate dalla lista persistita preservando l'ordine originale
-      const hydrated = hydrateProductIds(user.welcome_selection_ids);
-      // Recupera i motivi salvati (se presenti)
+    /**
+     * Verifica se la selezione bloccata e' ancora compatibile con le
+     * preferenze attuali dell'utente. Restituisce false se anche solo un
+     * prodotto viola gender o avoid_notes (es. perche' bloccato prima che
+     * l'utente completasse l'onboarding). In quel caso si ri-blocca.
+     */
+    const isLockedSelectionValid = (hydrated) => {
+      if (hydrated.length !== FOR_YOU_PRODUCT_COUNT) return false;
+      const userGender = (affinity.prefs.gender || '').toLowerCase();
+      const avoidNotes = (affinity.prefs.avoided_notes || []).map(s => String(s).toLowerCase());
+      return hydrated.every(p =>
+        isGenderCompatible(p, userGender) && !hasAvoidedNotes(p, avoidNotes)
+      );
+    };
+
+    const savedIds = Array.isArray(user.welcome_selection_ids) ? user.welcome_selection_ids : [];
+    const hydratedSaved = hydrateProductIds(savedIds);
+
+    if (savedIds.length > 0 && isLockedSelectionValid(hydratedSaved)) {
+      // Selezione bloccata valida: la usiamo cosi' com'e'
       welcomeReasonsById = user.welcome_selection_reasons || {};
-      welcomePicks = hydrated.map(p => ({
+      welcomePicks = hydratedSaved.map(p => ({
         product: p,
         score: 0,
         reasons: welcomeReasonsById[p.id] || [],
       }));
     } else {
-      // PRIMA volta: calcola dall'onboarding + segnali iniziali e blocca
+      // Prima selezione OPPURE selezione vecchia non piu' compatibile
+      // (genere o note evitate ora diversi): rigenera e ri-blocca.
       const picks = pickForYou(affinity, FOR_YOU_PRODUCT_COUNT);
       welcomePicks = picks;
       welcomeReasonsById = Object.fromEntries(picks.map(p => [p.product.id, p.reasons.slice(0, 3)]));
@@ -680,8 +769,27 @@ router.get('/for-you/:userId', async (req, res) => {
       last_for_you_at: new Date(),
     });
 
+    // Contatori coerenti per la pagina profilo (account) e per il box "based_on"
+    const ONBOARDING_FIELDS = ['gender', 'favorite_family', 'budget', 'favorite_occasion', 'avoided_notes', 'mood'];
+    const filledPrefsCount = ONBOARDING_FIELDS.filter(f => {
+      const v = affinity.prefs?.[f];
+      if (Array.isArray(v)) return v.length > 0;
+      return v !== null && v !== undefined && v !== '';
+    }).length;
+    const totalOnboardingQuestions =
+      affinity.prefs?.questions_total || ONBOARDING_FIELDS.length;
+
+    const stats = {
+      onboarding_answered: filledPrefsCount,
+      onboarding_total: totalOnboardingQuestions,
+      chat_messages: chatMessages.length,
+      viewed: affinity.viewed.length,
+      cart: affinity.cart.length,
+      purchases: affinity.purchases.length,
+    };
+
     const based_on = [];
-    if (Object.keys(affinity.prefs || {}).length > 0) based_on.push('preferenze onboarding');
+    if (filledPrefsCount > 0) based_on.push(`${filledPrefsCount}/${totalOnboardingQuestions} risposte onboarding`);
     if (affinity.viewed.length > 0) based_on.push(`${affinity.viewed.length} profumi esplorati`);
     if (affinity.cart.length > 0) based_on.push('carrello in corso');
     if (affinity.purchases.length > 0) based_on.push(`${affinity.purchases.length} acquisti`);
@@ -703,6 +811,7 @@ router.get('/for-you/:userId', async (req, res) => {
       welcome_locked_at: user.welcome_selection_locked_at || (wasJustLocked ? new Date().toISOString() : null),
       promo_code: 'WELCOME15',
       based_on,
+      stats,                          // contatori coerenti per il profilo
       top_notes: currentTaste.top_notes,
       top_families: Object.entries(affinity.familyFreq)
         .sort((a, b) => b[1] - a[1]).slice(0, 3).map(([n]) => n),
@@ -774,15 +883,25 @@ router.get('/personal-discounts/:userId', async (req, res) => {
     const welcome = buildWelcomeOffer(startedMs);
 
     // ─── Usa la welcome selection PERSISTITA, identica a /for-you ────
-    // Se non esiste ancora (utente che non ha mai aperto /for-you), la
-    // calcoliamo qui e la blocchiamo. Cosi' il catalogo mostra ESATTAMENTE
-    // gli stessi 4 prodotti scontati che vede nella sezione Per Te.
+    // Se non esiste ancora (utente che non ha mai aperto /for-you) la
+    // calcoliamo qui e la blocchiamo. Inoltre validiamo i prodotti
+    // bloccati contro le preferenze attuali: se non sono piu' compatibili
+    // (gender o avoid cambiati) li rigeneriamo.
+    const chatMessages = await loadChatMessages(user);
+    const affinity = collectAffinity(user, chatMessages);
+
     let lockedProducts;
-    if (Array.isArray(user.welcome_selection_ids) && user.welcome_selection_ids.length > 0) {
-      lockedProducts = hydrateProductIds(user.welcome_selection_ids);
+    const savedIds = Array.isArray(user.welcome_selection_ids) ? user.welcome_selection_ids : [];
+    const hydratedSaved = hydrateProductIds(savedIds);
+    const userGender = (affinity.prefs.gender || '').toLowerCase();
+    const avoidNotes = (affinity.prefs.avoided_notes || []).map(s => String(s).toLowerCase());
+    const lockedStillValid =
+      hydratedSaved.length === FOR_YOU_PRODUCT_COUNT &&
+      hydratedSaved.every(p => isGenderCompatible(p, userGender) && !hasAvoidedNotes(p, avoidNotes));
+
+    if (lockedStillValid) {
+      lockedProducts = hydratedSaved;
     } else {
-      const chatMessages = await loadChatMessages(user);
-      const affinity = collectAffinity(user, chatMessages);
       const picks = pickForYou(affinity, FOR_YOU_PRODUCT_COUNT);
       lockedProducts = picks.map(p => p.product);
       const reasonsById = Object.fromEntries(picks.map(p => [p.product.id, p.reasons.slice(0, 3)]));

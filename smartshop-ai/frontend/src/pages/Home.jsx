@@ -111,7 +111,7 @@ export default function Home() {
       <section className="container">
         <div className="hero">
           <div className="hero-text">
-            <span className="eyebrow">Esential AI · Profumeria niche</span>
+            <span className="eyebrow">Essential AI · Profumeria niche</span>
             <h1>Il tuo profumo,<br/>scelto dall'AI.</h1>
             <p className="lead">
               Una boutique digitale di fragranze artigianali. La nostra consulente olfattiva AI Aria conosce migliaia di note e ti guida alla bottiglia giusta — la prima volta, e ogni volta.

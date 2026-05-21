@@ -54,7 +54,7 @@ export default function Navbar() {
           })}
         </div>
 
-        <Link to="/" className="logo logo-brand">Esential <span className="logo-ai">AI</span></Link>
+        <Link to="/" className="logo logo-brand">Essential <span className="logo-ai">AI</span></Link>
 
         <div className="nav-right">
           <Link to="/search" className="icon-btn" aria-label="Cerca"><IconSearch /></Link>

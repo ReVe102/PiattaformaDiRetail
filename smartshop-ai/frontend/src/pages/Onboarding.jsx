@@ -7,18 +7,18 @@ import { IconSparkle, IconArrowRight } from '../components/Icons.jsx';
 /**
  * Onboarding olfattivo · Modulo 4
  * --------------------------------------------------------------------
- * 8 domande mirate a costruire un profilo realistico:
- *   1. gender         — per chi
- *   2. family         — famiglia olfattiva preferita
- *   3. budget         — budget di riferimento
- *   4. occasion       — quando lo indossera'
- *   5. season         — stagione preferita
- *   6. sillage        — quanta scia desidera
- *   7. avoid          — note olfattive da evitare (multi)
- *   8. mood           — quale immagine vuole proiettare
+ * 6 domande mirate per costruire un profilo concreto:
+ *   1. gender   — per chi (hard filter sulle raccomandazioni)
+ *   2. family   — famiglia olfattiva preferita
+ *   3. budget   — budget di riferimento
+ *   4. occasion — quando lo indossera'
+ *   5. avoid    — nota da evitare
+ *   6. mood     — immagine da proiettare
  *
- * Le risposte alimentano il motore di raccomandazione e gli sconti
- * personalizzati (sezione Per Te + sconti applicati nel catalogo).
+ * Le risposte alimentano direttamente lo scoring del motore di
+ * raccomandazione. Il "gender" e' usato anche come HARD FILTER: se
+ * l'utente sceglie "donna" non vedra' MAI un profumo solo per uomo
+ * tra gli scontati. Lo stesso per "uomo". "unisex" non filtra nulla.
  */
 
 const STEPS = [
@@ -63,25 +63,6 @@ const STEPS = [
     ],
   },
   {
-    key: 'season',
-    question: 'Quale stagione ti rappresenta meglio?',
-    options: [
-      { val: 'primavera', label: 'Primavera · fresco, leggero' },
-      { val: 'estate', label: 'Estate · vibrante, marino' },
-      { val: 'autunno', label: 'Autunno · caldo, speziato' },
-      { val: 'inverno', label: 'Inverno · avvolgente, profondo' },
-    ],
-  },
-  {
-    key: 'sillage',
-    question: 'Quanta scia vuoi lasciare?',
-    options: [
-      { val: 'discreta', label: 'Discreta · solo per me e chi mi e\' vicino' },
-      { val: 'media', label: 'Media · una presenza percepibile' },
-      { val: 'intensa', label: 'Intensa · voglio farmi notare' },
-    ],
-  },
-  {
     key: 'avoid',
     question: 'C\'e\' una nota che proprio non sopporti?',
     options: [
@@ -121,27 +102,32 @@ export default function Onboarding() {
     if (step < STEPS.length - 1) {
       setStep(step + 1);
     } else {
-      setSaving(true);
-      try {
-        const preferences = {
-          gender: next.gender,
-          favorite_family: next.family,
-          budget: next.budget,
-          favorite_occasion: next.occasion,
-          favorite_season: next.season,
-          sillage: next.sillage,
-          avoided_notes: next.avoid && next.avoid !== 'nessuna' ? [next.avoid] : [],
-          mood: next.mood,
-          favorite_notes: [],
-        };
-        const res = await api.updateMe({ preferences });
-        if (res.user) updateUser(res.user);
-      } catch (err) { console.error(err); }
-      finally { setSaving(false); navigate('/?welcome=1'); }
+      await finalize(next);
     }
   };
 
-  const skip = () => navigate('/');
+  const finalize = async (final) => {
+    setSaving(true);
+    try {
+      const preferences = {
+        gender: final.gender,
+        favorite_family: final.family,
+        budget: final.budget,
+        favorite_occasion: final.occasion,
+        avoided_notes: final.avoid && final.avoid !== 'nessuna' ? [final.avoid] : [],
+        mood: final.mood,
+        favorite_notes: [],
+        // numero domande effettivamente risposte (per coerenza dei contatori)
+        questions_answered: Object.keys(final).length,
+        questions_total: STEPS.length,
+      };
+      const res = await api.updateMe({ preferences });
+      if (res.user) updateUser(res.user);
+    } catch (err) { console.error(err); }
+    finally { setSaving(false); navigate('/?welcome=1'); }
+  };
+
+  const skip = () => finalize(answers);
 
   if (saving) {
     return (
@@ -184,7 +170,7 @@ export default function Onboarding() {
         </div>
 
         <p className="text-muted text-center mt-2" style={{ fontSize: '0.78rem' }}>
-          Ciao {user?.name || 'utente'}, queste {STEPS.length} risposte alimentano l'AI di Esential
+          Ciao {user?.name || 'utente'}, queste {STEPS.length} risposte alimentano l'AI di Essential
           per scegliere i tuoi profumi e applicare lo sconto del 15%.
         </p>
       </div>
