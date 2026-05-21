@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { api } from '../api.js';
 import Bottle, { pickVariant } from '../components/Bottle.jsx';
@@ -31,17 +31,18 @@ export default function ProductDetail() {
   const [insights, setInsights] = useState(null);
   const [activeImageIndex, setActiveImageIndex] = useState(0);
   const [loading, setLoading] = useState(true);
+  const trackedRef = useRef(false);
+  const trackedIdRef = useRef(null);
 
   useEffect(() => {
     setActiveImageIndex(0);
     setLoading(true);
 
-    if (id) {
+    if (id && !trackedRef.current) {
+      trackedRef.current = true;
       api.trackView(id)
         .then(res => {
           console.log("[TRACK-VIEW SUCCESS] Click registrato nel backend:", res);
-          // Notifica al NotificationContext: e' stato aggiunto un view,
-          // il Per Te potrebbe cambiare → rifa fetch in background.
           signalActivity('view', { productId: id });
         })
         .catch(err => console.error("[TRACK-VIEW ERROR] Chiamata fallita:", err));
@@ -80,7 +81,6 @@ export default function ProductDetail() {
 
   return (
       <div className="container">
-        {/* BREADCRUMB */}
         <div style={{ padding: '1.25rem 0', fontSize: '0.78rem', letterSpacing: '0.14em', textTransform: 'uppercase', color: 'var(--muted)' }}>
           <span onClick={() => navigate('/')} style={{ cursor: 'pointer' }}>Home</span>
           {' / '}
@@ -91,13 +91,12 @@ export default function ProductDetail() {
 
         <div className="product-detail">
           <div>
-            {/* GALLERY PRINCIPALE - RIPRISTINATO IL LOGO INTERNO ORIGINALE CON I SUOI BORDI NATI */}
             <div className="gallery-main" style={{ position: 'relative', background: 'var(--paper-dark)', display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '500px', overflow: 'hidden' }}>
               {gallery[activeImageIndex] ? (
                   <img
                       src={getFullUrl(gallery[activeImageIndex])}
                       alt={product.name}
-                      key={gallery[activeImageIndex]} 
+                      key={gallery[activeImageIndex]}
                       style={{ width: '100%', height: '100%', objectFit: 'contain', mixBlendMode: 'multiply', padding: '2rem' }}
                   />
               ) : (
@@ -111,7 +110,6 @@ export default function ProductDetail() {
               )}
             </div>
 
-            {/* MINIATURE DINAMICHE */}
             <div className="gallery-thumbs" style={{ display: 'flex', gap: '10px', marginTop: '1rem', justifyContent: 'center', flexWrap: 'wrap' }}>
               {gallery.map((img, i) => (
                   <div
@@ -139,7 +137,6 @@ export default function ProductDetail() {
             </div>
           </div>
 
-          {/* INFO PRODOTTO */}
           <div className="detail-info">
             <div className="brand-tag">{product.brand} · {product.family}</div>
             <h1 className="italic">{product.name}</h1>
@@ -178,11 +175,10 @@ export default function ProductDetail() {
               );
             })()}
 
-            {/* === BADGE LIVE VIEWS IN STILE "DI TENDENZA" MINIMALE ED EDITORIALE === */}
             <div style={{ marginBottom: '1.5rem', marginTop: '0.5rem' }}>
-              <span style={{ 
+              <span style={{
                 display: 'inline-block',
-                background: '#000000', 
+                background: '#000000',
                 color: '#ffffff',
                 fontWeight: 'bold',
                 letterSpacing: '0.08em',
@@ -191,7 +187,7 @@ export default function ProductDetail() {
                 padding: '0.35rem 0.75rem',
                 borderRadius: '2px'
               }}>
-                Visualizzato {product.views || 0} { (product.views === 1) ? 'volta' : 'volte' } nelle ultime ore
+                Visualizzato {product.views || 0} {(product.views === 1) ? 'volta' : 'volte'} nelle ultime ore
               </span>
             </div>
 
@@ -254,56 +250,50 @@ export default function ProductDetail() {
               </Accordion>
 
               {insights && (
-              <Accordion title="Sentiment clienti">
-                <div style={{ padding: '0.5rem 0' }}>
-                  
-                  {/* Badge */}
-                  {insights.badge && (
-                    <div style={{
-                      display: 'inline-block',
-                      padding: '0.35rem 0.85rem',
-                      borderRadius: 'var(--radius-pill)',
-                      background: insights.badge.color === 'green' ? 'var(--sage)' : 'var(--accent)',
-                      color: 'var(--paper)',
-                      fontSize: '0.72rem',
-                      letterSpacing: '0.14em',
-                      textTransform: 'uppercase',
-                      marginBottom: '1rem'
-                    }}>
-                      {insights.badge.label}
-                    </div>
-                  )}
+                <Accordion title="Sentiment clienti">
+                  <div style={{ padding: '0.5rem 0' }}>
+                    {insights.badge && (
+                      <div style={{
+                        display: 'inline-block',
+                        padding: '0.35rem 0.85rem',
+                        borderRadius: 'var(--radius-pill)',
+                        background: insights.badge.color === 'green' ? 'var(--sage)' : 'var(--accent)',
+                        color: 'var(--paper)',
+                        fontSize: '0.72rem',
+                        letterSpacing: '0.14em',
+                        textTransform: 'uppercase',
+                        marginBottom: '1rem'
+                      }}>
+                        {insights.badge.label}
+                      </div>
+                    )}
 
-                  {/* Barre sentiment */}
-                  <div className="sentiment-bar">
-                    <span className="lbl">Positivo</span>
-                    <div className="track"><div className="fill pos" style={{ width: `${insights.positive_pct || 0}%` }} /></div>
-                    <span className="val">{insights.positive_pct || 0}%</span>
+                    <div className="sentiment-bar">
+                      <span className="lbl">Positivo</span>
+                      <div className="track"><div className="fill pos" style={{ width: `${insights.positive_pct || 0}%` }} /></div>
+                      <span className="val">{insights.positive_pct || 0}%</span>
+                    </div>
+
+                    {insights.pros?.length > 0 && (
+                      <div className="mt-2">
+                        <div className="eyebrow mb-1">Punti di forza</div>
+                        {insights.pros.map(p => (
+                          <span key={p.keyword} className="tag">{p.keyword} ({p.count})</span>
+                        ))}
+                      </div>
+                    )}
+
+                    {insights.cons?.length > 0 && (
+                      <div className="mt-2">
+                        <div className="eyebrow mb-1">Criticità</div>
+                        {insights.cons.map(c => (
+                          <span key={c.keyword} className="tag tag-dark">{c.keyword} ({c.count})</span>
+                        ))}
+                      </div>
+                    )}
                   </div>
-
-                  {/* Pro */}
-                  {insights.pros?.length > 0 && (
-                    <div className="mt-2">
-                      <div className="eyebrow mb-1">Punti di forza</div>
-                      {insights.pros.map(p => (
-                        <span key={p.keyword} className="tag">{p.keyword} ({p.count})</span>
-                      ))}
-                    </div>
-                  )}
-
-                  {/* Contro */}
-                  {insights.cons?.length > 0 && (
-                    <div className="mt-2">
-                      <div className="eyebrow mb-1">Criticità</div>
-                      {insights.cons.map(c => (
-                        <span key={c.keyword} className="tag tag-dark">{c.keyword} ({c.count})</span>
-                      ))}
-                    </div>
-                  )}
-
-                </div>
-              </Accordion>
-            )}
+                </Accordion>
+              )}
             </div>
 
             <div className="mt-3">
@@ -313,7 +303,6 @@ export default function ProductDetail() {
           </div>
         </div>
 
-        {/* SEZIONE RECYCLE */}
         <section className="recycle-banner">
           <div className="recycle-content">
             <div>
@@ -332,7 +321,6 @@ export default function ProductDetail() {
           </div>
         </section>
 
-        {/* RECENSIONI */}
         <div className="reviews">
           <div className="reviews-head">
             <div>
@@ -340,36 +328,18 @@ export default function ProductDetail() {
               <h2 className="italic mt-1">Recensioni</h2>
             </div>
             {insights && (
-              <div 
-                onClick={() => navigate(`/sentiment?productId=${product.id}`)} 
+              <div
+                onClick={() => navigate(`/sentiment?productId=${product.id}`)}
                 style={{ textAlign: 'right', cursor: 'pointer' }}
-                className="group transition-all duration-200 select-none"
               >
-                <div 
-                  style={{ fontSize: '0.78rem', letterSpacing: '0.14em', textTransform: 'uppercase', color: 'var(--muted)' }}
-                  className="group-hover:text-black group-hover:font-semibold transition-all flex items-center justify-end gap-1"
-                >
-                  <span>AI Sentiment</span>
-                  <svg 
-                    xmlns="http://www.w3.org/2000/svg" 
-                    fill="none" 
-                    viewBox="0 0 24 24" 
-                    strokeWidth={2.5} 
-                    stroke="currentColor" 
-                    className="w-3.5 h-3.5 transform group-hover:translate-x-0.5 transition-transform"
-                    style={{ width: '14px', height: '14px', display: 'inline-block' }}
-                  >
-                    <path strokeLinecap="round" strokeLinejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3" />
-                  </svg>
+                <div style={{ fontSize: '0.78rem', letterSpacing: '0.14em', textTransform: 'uppercase', color: 'var(--muted)' }}>
+                  AI Sentiment →
                 </div>
-            <div 
-              style={{ fontFamily: 'var(--font-display)', fontSize: '1.5rem', fontStyle: 'italic' }}
-              className="group-hover:text-black transition-colors"
-            >
-              {Math.round((insights.positive_pct || 0))}% positivo
-            </div>
-          </div>
-        )}
+                <div style={{ fontFamily: 'var(--font-display)', fontSize: '1.5rem', fontStyle: 'italic' }}>
+                  {Math.round((insights.positive_pct || 0))}% positivo
+                </div>
+              </div>
+            )}
           </div>
 
           {reviews.length === 0 && <div className="empty">Nessuna recensione disponibile.</div>}
@@ -384,7 +354,6 @@ export default function ProductDetail() {
           ))}
         </div>
 
-        {/* PRODOTTI SIMILI */}
         {similar.length > 0 && (
             <section className="section">
               <div className="divider-deco"><span>Si abbinano perfettamente</span></div>
