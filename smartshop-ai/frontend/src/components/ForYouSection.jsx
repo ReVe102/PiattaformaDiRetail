@@ -19,13 +19,12 @@ function fmtCountdown(ms) {
 }
 
 /**
- * ForYouCountdown
+ * CircularCountdown
  * --------------------------------------------------------------------
- * Timer animato della finestra 24h. Aggiorna il valore una volta al
- * secondo lato client; il backend resta unica fonte di verita' della
- * data di scadenza.
+ * Countdown circolare: anello SVG che si svuota progressivamente in 24h.
+ * Al centro mostra "HH:MM:SS". Aggiornamento ogni secondo lato client.
  */
-function ForYouCountdown({ expiresAt }) {
+function CircularCountdown({ startedAt, expiresAt, size = 120 }) {
   const [now, setNow] = useState(Date.now());
 
   useEffect(() => {
@@ -33,25 +32,50 @@ function ForYouCountdown({ expiresAt }) {
     return () => clearInterval(t);
   }, []);
 
-  const remaining = useMemo(() => {
-    if (!expiresAt) return 0;
-    return new Date(expiresAt).getTime() - now;
-  }, [expiresAt, now]);
+  if (!expiresAt) return null;
+  const exp = new Date(expiresAt).getTime();
+  const start = startedAt ? new Date(startedAt).getTime() : (exp - 24 * 3600 * 1000);
+  const total = exp - start;
+  const remaining = Math.max(0, exp - now);
+  const progress = total > 0 ? remaining / total : 0; // 1 = pieno, 0 = vuoto
 
   const c = fmtCountdown(remaining);
-  if (c.expired) {
-    return <div className="for-you-countdown expired">Offerta terminata</div>;
-  }
+
+  const r = (size - 12) / 2;
+  const circumference = 2 * Math.PI * r;
+  const offset = circumference * (1 - progress);
 
   return (
-    <div className="for-you-countdown">
-      <IconClock width={16} height={16} />
-      <span className="cd-label">Scade tra</span>
-      <span className="cd-cell"><strong>{c.h}</strong><em>h</em></span>
-      <span className="cd-sep">:</span>
-      <span className="cd-cell"><strong>{c.m}</strong><em>m</em></span>
-      <span className="cd-sep">:</span>
-      <span className="cd-cell pulse"><strong>{c.s}</strong><em>s</em></span>
+    <div className="circle-countdown" style={{ width: size, height: size }}>
+      <svg className="circle-countdown-svg" viewBox={`0 0 ${size} ${size}`} aria-hidden="true">
+        <defs>
+          <linearGradient id="cc-grad" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%"  stopColor="#c8a96a" />
+            <stop offset="100%" stopColor="#8c6f3f" />
+          </linearGradient>
+        </defs>
+        {/* sfondo anello */}
+        <circle cx={size/2} cy={size/2} r={r}
+                stroke="rgba(255,255,255,0.12)" strokeWidth="6" fill="none" />
+        {/* anello progress */}
+        <circle cx={size/2} cy={size/2} r={r}
+                stroke="url(#cc-grad)" strokeWidth="6" fill="none"
+                strokeLinecap="round"
+                strokeDasharray={circumference}
+                strokeDashoffset={offset}
+                transform={`rotate(-90 ${size/2} ${size/2})`}
+                style={{ transition: 'stroke-dashoffset 1s linear' }} />
+      </svg>
+      <div className="circle-countdown-text">
+        {c.expired ? (
+          <span className="cc-expired">Scaduto</span>
+        ) : (
+          <>
+            <span className="cc-time"><strong>{c.h}</strong>:<strong>{c.m}</strong>:<strong className="cc-sec">{c.s}</strong></span>
+            <span className="cc-label">restano</span>
+          </>
+        )}
+      </div>
     </div>
   );
 }
@@ -194,7 +218,50 @@ export default function ForYouSection({ focusOnMount = false }) {
       ref={sectionRef}
       id="for-you"
     >
-      <div className="for-you-head">
+      {/* PROMO TICKET: biglietto strappabile con anello countdown */}
+      {welcome.active && (
+        <div className="promo-ticket">
+          {/* perforazioni laterali */}
+          <span className="promo-ticket-perf left" aria-hidden="true" />
+          <span className="promo-ticket-perf right" aria-hidden="true" />
+          {/* riflesso che scorre */}
+          <span className="promo-ticket-shine" aria-hidden="true" />
+
+          <div className="promo-ticket-stub">
+            <span className="promo-ticket-eyebrow">
+              <IconTag width={12} height={12} /> Sconto di benvenuto
+            </span>
+            <div className="promo-ticket-pct">
+              <span className="pt-minus">−</span>
+              <span className="pt-num">{welcome.discount_pct}</span>
+              <span className="pt-sign">%</span>
+            </div>
+            <p className="promo-ticket-desc">
+              sui profumi scelti dall'AI per te
+            </p>
+          </div>
+
+          <div className="promo-ticket-body">
+            <div className="promo-ticket-code">
+              <span className="eyebrow">Codice promo · usalo al checkout</span>
+              <div className="promo-ticket-code-value">{data.promo_code}</div>
+              <p className="promo-ticket-meta">
+                Valido per {data.products?.length || 4} fragranze personalizzate · 24 ore dalla registrazione
+              </p>
+            </div>
+          </div>
+
+          <div className="promo-ticket-timer">
+            <CircularCountdown
+              startedAt={welcome.started_at}
+              expiresAt={welcome.expires_at}
+              size={130}
+            />
+          </div>
+        </div>
+      )}
+
+      <div className="for-you-head fy-head-clean">
         <div className="for-you-head-text">
           <span className="eyebrow"><IconSparkle width={12} height={12} /> Modulo AI · Marketing 1:1</span>
           {/* Il titolo viene rimontato ad ogni pulse: l'animazione CSS riparte */}
@@ -210,20 +277,6 @@ export default function ForYouSection({ focusOnMount = false }) {
             Selezione personale basata su: {(data.based_on || []).join(' · ') || 'le tue preferenze'}.
           </p>
         </div>
-
-        {welcome.active && (
-          <div className="for-you-promo-box">
-            <div className="for-you-promo-top">
-              <IconTag width={14} height={14} />
-              <span>Sconto di benvenuto</span>
-            </div>
-            <div className="for-you-promo-pct">−{welcome.discount_pct}%</div>
-            <div className="for-you-promo-code">
-              Codice <strong>{data.promo_code}</strong>
-            </div>
-            <ForYouCountdown expiresAt={welcome.expires_at} />
-          </div>
-        )}
       </div>
 
       <div className="for-you-grid">

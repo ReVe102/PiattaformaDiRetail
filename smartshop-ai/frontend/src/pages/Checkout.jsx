@@ -69,7 +69,7 @@ export default function Checkout() {
   return (
       <div className="container">
         <div className="checkout-header">
-          <span className="script logo" onClick={() => navigate('/')} style={{ cursor: 'pointer' }}>smartshop</span>
+          <span className="logo logo-brand" onClick={() => navigate('/')} style={{ cursor: 'pointer' }}>Esential <span className="logo-ai">AI</span></span>
         </div>
 
         <div className="checkout-grid">

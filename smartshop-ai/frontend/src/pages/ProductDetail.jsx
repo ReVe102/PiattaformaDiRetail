@@ -5,6 +5,7 @@ import Bottle, { pickVariant } from '../components/Bottle.jsx';
 import ProductCard from '../components/ProductCard.jsx';
 import { useCart } from '../components/CartContext.jsx';
 import { signalActivity } from '../components/NotificationContext.jsx';
+import { useDiscounts } from '../components/DiscountContext.jsx';
 import { IconRefresh, IconHeart, IconLeaf, IconArrowRight } from '../components/Icons.jsx';
 
 function Accordion({ title, defaultOpen = false, children }) {
@@ -24,6 +25,7 @@ export default function ProductDetail() {
   const { id } = useParams();
   const navigate = useNavigate();
   const { add } = useCart();
+  const { priceFor, welcomeOffer } = useDiscounts();
   const [product, setProduct] = useState(null);
   const [similar, setSimilar] = useState([]);
   const [insights, setInsights] = useState(null);
@@ -147,10 +149,34 @@ export default function ProductDetail() {
               <span>({reviews.length} recensioni · {Number(avg).toFixed(1)}/5)</span>
             </div>
 
-            <div className="price-line">
-              € {Number(product.price).toFixed(2)}
-              <span style={{ fontSize: '0.85rem', color: 'var(--muted)' }}> · {product.ml}ml</span>
-            </div>
+            {(() => {
+              const pp = priceFor(product);
+              if (pp.isOnSale) {
+                return (
+                  <>
+                    <div className="price-line price-line-discounted">
+                      <span className="pd-original">€ {pp.originalPrice.toFixed(2)}</span>
+                      <span className="pd-final">€ {pp.finalPrice.toFixed(2)}</span>
+                      <span className="pd-badge">−{pp.discountPct}%</span>
+                      <span style={{ fontSize: '0.85rem', color: 'var(--muted)', marginLeft: '0.6rem' }}> · {product.ml}ml</span>
+                    </div>
+                    <div className="pd-personal-banner">
+                      <span className="eyebrow">Sconto personale</span>
+                      <p>
+                        L'AI ha scelto questo profumo per te in base al tuo profilo.
+                        Risparmi <strong>€ {pp.savings.toFixed(2)}</strong> con il codice <strong>WELCOME15</strong>.
+                      </p>
+                    </div>
+                  </>
+                );
+              }
+              return (
+                <div className="price-line">
+                  € {Number(product.price).toFixed(2)}
+                  <span style={{ fontSize: '0.85rem', color: 'var(--muted)' }}> · {product.ml}ml</span>
+                </div>
+              );
+            })()}
 
             {/* === BADGE LIVE VIEWS IN STILE "DI TENDENZA" MINIMALE ED EDITORIALE === */}
             <div style={{ marginBottom: '1.5rem', marginTop: '0.5rem' }}>
@@ -174,9 +200,17 @@ export default function ProductDetail() {
             </p>
 
             <div className="detail-actions">
-              <button className="btn btn-primary btn-lg" onClick={() => add(product)} style={{ flex: 1 }}>
-                Aggiungi al carrello · € {Number(product.price).toFixed(2)}
-              </button>
+              {(() => {
+                const pp = priceFor(product);
+                const productForCart = pp.isOnSale
+                  ? { ...product, price: pp.finalPrice, original_price: pp.originalPrice, on_sale: true, discount_pct: pp.discountPct }
+                  : product;
+                return (
+                  <button className="btn btn-primary btn-lg" onClick={() => add(productForCart)} style={{ flex: 1 }}>
+                    Aggiungi al carrello · € {pp.finalPrice.toFixed(2)}
+                  </button>
+                );
+              })()}
               <button className="btn btn-outline btn-lg" aria-label="Wishlist">
                 <IconHeart />
               </button>

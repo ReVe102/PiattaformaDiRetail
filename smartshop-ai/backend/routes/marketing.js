@@ -265,6 +265,229 @@ function buildSelectionSignature(affinity, products) {
   return `${famTop}::${noteTop}::${ids}`;
 }
 
+/* ─── Persistenza delle selezioni + rilevamento "taste shift" ────────
+ *
+ * Il problema da risolvere:
+ *  - I 4 profumi al -15% (welcome selection) devono essere LOCKED:
+ *    scelti UNA VOLTA sulle preferenze dell'onboarding, mai piu' cambiati.
+ *  - I 6 "altri scelti dall'AI" devono essere stabili tra una visita e
+ *    l'altra, e cambiare SOLO quando l'AI rileva un cambio reale di
+ *    gusto (nuova famiglia dominante, set di note molto diverso).
+ *
+ * Architettura:
+ *  - user.welcome_selection_ids: array di 4 ID, immutabile dal momento
+ *    della prima selezione (al primo /for-you dopo onboarding).
+ *  - user.ai_picks_ids: array di IDs, sostituiti SOLO se la "taste
+ *    signature" cambia significativamente rispetto a user.ai_picks_taste.
+ *  - user.ai_picks_taste: snapshot di top family + top notes salvato
+ *    quando l'array e' stato calcolato l'ultima volta. Lo confrontiamo
+ *    a ogni richiesta per decidere se rigenerare.
+ */
+
+function computeTasteSnapshot(affinity) {
+  const topFamily = Object.entries(affinity.familyFreq)
+    .sort((a, b) => b[1] - a[1])[0]?.[0] || null;
+  const topNotes = Object.entries(affinity.noteFreq)
+    .sort((a, b) => b[1] - a[1]).slice(0, 5).map(([n]) => n);
+  const totalSignals =
+    Object.values(affinity.familyFreq).reduce((s, v) => s + v, 0) +
+    Object.values(affinity.noteFreq).reduce((s, v) => s + v, 0);
+  return { top_family: topFamily, top_notes: topNotes, total_signals: totalSignals };
+}
+
+/**
+ * Decide se serve rigenerare il set degli "AI picks":
+ *  - se non e' mai stato calcolato → si'
+ *  - se la famiglia dominante e' cambiata → si' (cambio di gusto netto)
+ *  - se l'overlap delle top 5 note e' < 60% rispetto a prima → si'
+ *  - se i segnali totali sono raddoppiati rispetto a prima → si'
+ *  - altrimenti → no, restituisci la selezione esistente.
+ */
+function shouldRefreshAiPicks(currentTaste, storedTaste, storedIds) {
+  if (!storedTaste || !storedIds || storedIds.length === 0) return true;
+  if (currentTaste.top_family && storedTaste.top_family &&
+      currentTaste.top_family !== storedTaste.top_family) {
+    return true;
+  }
+  const cur = new Set(currentTaste.top_notes || []);
+  const sto = new Set(storedTaste.top_notes || []);
+  if (cur.size >= 5 && sto.size >= 3) {
+    const overlap = [...cur].filter(n => sto.has(n)).length;
+    if (overlap / Math.max(cur.size, sto.size) < 0.6) return true;
+  }
+  if (currentTaste.total_signals >= 4 && storedTaste.total_signals > 0 &&
+      currentTaste.total_signals >= storedTaste.total_signals * 2) {
+    return true;
+  }
+  return false;
+}
+
+/** Persiste i campi sull'utente — best effort, ignora errori se DB offline. */
+async function persistUserFields(user, fields) {
+  if (!isConnected() || !user._id) return;
+  try {
+    await col('users').updateOne(
+      { _id: typeof user._id === 'string' ? new ObjectId(user._id) : user._id },
+      { $set: fields }
+    );
+  } catch { /* ignore */ }
+}
+
+/** Hydrata una lista di ID in oggetti prodotto completi (preserva l'ordine). */
+function hydrateProductIds(ids) {
+  if (!Array.isArray(ids)) return [];
+  return ids
+    .map(id => DB.products.find(p => p.id === id))
+    .filter(Boolean);
+}
+
+/**
+ * Calcola il match score di un singolo prodotto rispetto al profilo.
+ *
+ * Usa tutte le preferenze raccolte all'onboarding (anche se non c'e' ancora
+ * uno storico) cosi' funziona dal momento zero. Restituisce un punteggio
+ * grezzo (0-N) e i motivi del match.
+ */
+function scoreProductForUser(product, affinity) {
+  const { prefs, viewed, cart, noteFreq, familyFreq } = affinity;
+  let score = 0;
+  const reasons = [];
+
+  // 1. Famiglia preferita (peso alto: arriva direttamente dall'onboarding)
+  if (prefs.favorite_family && product.category === prefs.favorite_family) {
+    score += 3.5;
+    reasons.push(`la tua famiglia preferita (${product.category})`);
+  } else if (product.category && familyFreq[product.category] > 0) {
+    score += Math.min(familyFreq[product.category] * 1.2, 2.5);
+    if (!reasons.length) reasons.push(`famiglia ${product.category}`);
+  }
+
+  // 2. Note che ricorrono nei tuoi segnali
+  if (product.notes) {
+    const allNotes = [
+      ...(product.notes.top || []),
+      ...(product.notes.heart || []),
+      ...(product.notes.base || []),
+    ];
+    const matchedNotes = [];
+    let noteScore = 0;
+    for (const n of allNotes) {
+      const k = String(n).toLowerCase();
+      const w = noteFreq[k] || 0;
+      if (w > 0) {
+        noteScore += Math.min(w * 0.7, 2);
+        if (matchedNotes.length < 2) matchedNotes.push(n);
+      }
+    }
+    score += Math.min(noteScore, 4);
+    if (matchedNotes.length > 0) {
+      reasons.push(`note che ami: ${matchedNotes.join(', ')}`);
+    }
+  }
+
+  // 3. Genere
+  if (prefs.gender && product.gender) {
+    if (product.gender === prefs.gender) score += 1.2;
+    else if (product.gender === 'unisex') score += 0.6;
+  }
+
+  // 4. Budget
+  if (prefs.budget && product.price) {
+    if (product.price <= prefs.budget) {
+      score += 1.5;
+      reasons.push(`nel tuo budget €${prefs.budget}`);
+    } else if (product.price <= prefs.budget * 1.3) {
+      score += 0.3; // tolleranza
+    }
+  }
+
+  // 5. Occasione (matcha con i tag del prodotto se presenti)
+  if (prefs.favorite_occasion && Array.isArray(product.tags)) {
+    const occasion = String(prefs.favorite_occasion).toLowerCase();
+    const tags = product.tags.map(t => String(t).toLowerCase());
+    if (tags.some(t => t.includes(occasion) || occasion.includes(t))) {
+      score += 0.8;
+      reasons.push(`per ${prefs.favorite_occasion}`);
+    }
+  }
+
+  // 6. Stagione (matcha con i tag del prodotto se presenti)
+  if (prefs.favorite_season && Array.isArray(product.tags)) {
+    const season = String(prefs.favorite_season).toLowerCase();
+    const tags = product.tags.map(t => String(t).toLowerCase());
+    if (tags.some(t => t.includes(season))) {
+      score += 0.6;
+    }
+  }
+
+  // 7. Rating boost lieve (qualita' oggettiva)
+  score += (product.rating || 4) * 0.25;
+
+  // 8. Segnali comportamentali (storico): viste e carrello
+  if (viewed?.find(v => v.id === product.id)) {
+    score += 1.2;
+    reasons.push('lo hai esplorato');
+  }
+  if (cart?.find(c => c.id === product.id)) score += 2;
+
+  return { score, reasons };
+}
+
+/**
+ * Score massimo teorico: lo usiamo per normalizzare in percentuale.
+ * Aggiornare se aggiungo nuovi pesi sopra.
+ */
+const MAX_POSSIBLE_SCORE =
+  3.5 +    // famiglia preferita
+  4 +      // note
+  1.2 +    // gender
+  1.5 +    // budget
+  0.8 +    // occasione
+  0.6 +    // stagione
+  5 * 0.25 + // rating max 5 * 0.25
+  1.2 +    // viste
+  2;       // carrello
+
+function scoreToPct(score) {
+  return Math.max(5, Math.min(99, Math.round((score / MAX_POSSIBLE_SCORE) * 100)));
+}
+
+/**
+ * Calcola gli "AI picks" — fino a 6 raccomandazioni con match percentuale.
+ * Funziona anche con sola onboarding (senza storico) perche' scoreProductForUser
+ * pesa fortemente le preferenze esplicite (famiglia, budget, gender, ecc.).
+ */
+function pickAiHistory(affinity, excludeIds = [], count = 6) {
+  const { prefs, purchases, loved } = affinity;
+  const skip = new Set([
+    ...excludeIds,
+    ...purchases.map(p => p.id),
+    ...loved.map(p => p.id),
+  ]);
+  const avoidNotes = (prefs.avoided_notes || []).map(s => String(s).toLowerCase());
+
+  const scored = DB.products
+    .filter(p => !skip.has(p.id))
+    .filter(p => {
+      if (avoidNotes.length === 0 || !p.notes) return true;
+      const blob = [...(p.notes.top || []), ...(p.notes.heart || []), ...(p.notes.base || [])]
+        .join(' ').toLowerCase();
+      return !avoidNotes.some(av => blob.includes(av));
+    })
+    .map(p => {
+      const { score, reasons } = scoreProductForUser(p, affinity);
+      return {
+        product: p,
+        score,
+        match_pct: scoreToPct(score),
+        reasons: reasons.slice(0, 3),
+      };
+    })
+    .sort((a, b) => b.score - a.score);
+
+  return scored.slice(0, count);
+}
+
 /* ─── Notifiche ──────────────────────────────────────────────────── */
 
 function fmtRemaining(ms) {
@@ -340,18 +563,57 @@ router.get('/for-you/:userId', async (req, res) => {
 
     const chatMessages = await loadChatMessages(user);
     const affinity = collectAffinity(user, chatMessages);
-    const picks = pickForYou(affinity, FOR_YOU_PRODUCT_COUNT);
 
     const startedMs = await ensureWelcomeWindow(user);
     const welcome = buildWelcomeOffer(startedMs);
 
-    const products = picks.map(({ product, score, reasons }) => {
+    // ─── 1. WELCOME SELECTION (4 prodotti al -15%) ────────────────────
+    //
+    // Logica: e' LOCKED. Se l'utente ha gia' una selezione persistita
+    // la restituiamo identica. Se non esiste la calcoliamo UNA volta
+    // e la salviamo per sempre. Cosi' i 4 profumi scontati non cambiano
+    // mai dopo la registrazione.
+    let welcomePicks;
+    let welcomeReasonsById = {};
+    let wasJustLocked = false;
+
+    if (Array.isArray(user.welcome_selection_ids) && user.welcome_selection_ids.length > 0) {
+      // Hydrate dalla lista persistita preservando l'ordine originale
+      const hydrated = hydrateProductIds(user.welcome_selection_ids);
+      // Recupera i motivi salvati (se presenti)
+      welcomeReasonsById = user.welcome_selection_reasons || {};
+      welcomePicks = hydrated.map(p => ({
+        product: p,
+        score: 0,
+        reasons: welcomeReasonsById[p.id] || [],
+      }));
+    } else {
+      // PRIMA volta: calcola dall'onboarding + segnali iniziali e blocca
+      const picks = pickForYou(affinity, FOR_YOU_PRODUCT_COUNT);
+      welcomePicks = picks;
+      welcomeReasonsById = Object.fromEntries(picks.map(p => [p.product.id, p.reasons.slice(0, 3)]));
+      const idsToLock = picks.map(p => p.product.id);
+      await persistUserFields(user, {
+        welcome_selection_ids: idsToLock,
+        welcome_selection_reasons: welcomeReasonsById,
+        welcome_selection_locked_at: new Date(),
+      });
+      wasJustLocked = true;
+    }
+
+    // Re-scoring live anche per la welcome selection: i prodotti restano
+    // gli stessi (locked) ma la match % e i motivi del match si aggiornano
+    // man mano che l'utente interagisce.
+    const products = welcomePicks.map(({ product, reasons: savedReasons }) => {
+      const { score, reasons: liveReasons } = scoreProductForUser(product, affinity);
+      const reasons = liveReasons.length > 0 ? liveReasons : (savedReasons || []);
       const original = Number(product.price) || 0;
       const final = welcome.active ? discountedPrice(original, welcome.discount_pct) : original;
       const savings = Math.round((original - final) * 100) / 100;
       return {
         ...product,
         match_score: Number(score.toFixed(2)),
+        match_pct: scoreToPct(score),
         match_reasons: reasons.slice(0, 3),
         original_price: original,
         discounted_price: final,
@@ -361,17 +623,62 @@ router.get('/for-you/:userId', async (req, res) => {
       };
     });
 
-    const signature = buildSelectionSignature(affinity, picks);
+    // ─── 2. AI PICKS (6 altri profumi, taste-shift aware) ──────────────
+    //
+    // Logica: stabili tra una visita e l'altra. Si rigenerano SOLO quando
+    // il "taste snapshot" (famiglia dominante + top note + segnali totali)
+    // cambia significativamente rispetto a quello salvato.
+    // Anche se i prodotti sono stabili, ricalcoliamo match score e motivi
+    // contro l'affinita' corrente cosi' la % di match si aggiorna live.
+    const excludeIds = welcomePicks.map(p => p.product.id);
+    const currentTaste = computeTasteSnapshot(affinity);
+    const storedTaste = user.ai_picks_taste || null;
+    const storedAiIds = user.ai_picks_ids || [];
 
-    const previousSignature = user.last_for_you_signature || null;
-    if (isConnected() && user._id) {
-      try {
-        await col('users').updateOne(
-          { _id: typeof user._id === 'string' ? new ObjectId(user._id) : user._id },
-          { $set: { last_for_you_signature: signature, last_for_you_at: new Date() } }
-        );
-      } catch { /* ignore */ }
+    const TARGET_AI_COUNT = 6;
+    let aiPicksProducts;
+    let aiPicksRefreshed = false;
+
+    if (!shouldRefreshAiPicks(currentTaste, storedTaste, storedAiIds)) {
+      aiPicksProducts = hydrateProductIds(storedAiIds)
+        .filter(p => !excludeIds.includes(p.id));
+    } else {
+      aiPicksProducts = [];
     }
+
+    // Fallback: se la lista salvata e' diventata troppo corta dopo i filtri
+    // (es. perche' la welcome selection si e' sovrapposta), integra con
+    // nuovi candidati o rigenera completamente.
+    if (aiPicksProducts.length < TARGET_AI_COUNT) {
+      const fresh = pickAiHistory(affinity, [...excludeIds, ...aiPicksProducts.map(p => p.id)], TARGET_AI_COUNT - aiPicksProducts.length);
+      aiPicksProducts = [...aiPicksProducts, ...fresh.map(f => f.product)];
+      const newIds = aiPicksProducts.map(p => p.id);
+      await persistUserFields(user, {
+        ai_picks_ids: newIds,
+        ai_picks_taste: currentTaste,
+        ai_picks_refreshed_at: new Date(),
+      });
+      aiPicksRefreshed = true;
+    }
+
+    // Re-score live ogni prodotto AI pick (match % aggiornata, motivi aggiornati)
+    const aiPicks = aiPicksProducts.map(p => {
+      const { score, reasons } = scoreProductForUser(p, affinity);
+      return {
+        ...p,
+        match_score: Number(score.toFixed(2)),
+        match_pct: scoreToPct(score),
+        match_reasons: reasons.slice(0, 3),
+      };
+    });
+
+    // ─── 3. METADATI + RISPOSTA ────────────────────────────────────────
+    const signature = buildSelectionSignature(affinity, welcomePicks);
+    const previousSignature = user.last_for_you_signature || null;
+    await persistUserFields(user, {
+      last_for_you_signature: signature,
+      last_for_you_at: new Date(),
+    });
 
     const based_on = [];
     if (Object.keys(affinity.prefs || {}).length > 0) based_on.push('preferenze onboarding');
@@ -384,11 +691,19 @@ router.get('/for-you/:userId', async (req, res) => {
       user_id: String(user._id || user.id),
       user_name: user.name,
       products,
+      ai_picks: aiPicks,
+      ai_picks_meta: {
+        refreshed_now: aiPicksRefreshed,
+        last_refreshed_at: user.ai_picks_refreshed_at || (aiPicksRefreshed ? new Date().toISOString() : null),
+        current_taste: currentTaste,
+        stored_taste: storedTaste,
+      },
       welcome_offer: welcome,
+      welcome_locked: !wasJustLocked,
+      welcome_locked_at: user.welcome_selection_locked_at || (wasJustLocked ? new Date().toISOString() : null),
       promo_code: 'WELCOME15',
       based_on,
-      top_notes: Object.entries(affinity.noteFreq)
-        .sort((a, b) => b[1] - a[1]).slice(0, 5).map(([n]) => n),
+      top_notes: currentTaste.top_notes,
       top_families: Object.entries(affinity.familyFreq)
         .sort((a, b) => b[1] - a[1]).slice(0, 3).map(([n]) => n),
       signature,
@@ -410,11 +725,23 @@ router.get('/notifications/:userId', async (req, res) => {
 
     const chatMessages = await loadChatMessages(user);
     const affinity = collectAffinity(user, chatMessages);
-    const picks = pickForYou(affinity, FOR_YOU_PRODUCT_COUNT);
 
     const startedMs = await ensureWelcomeWindow(user);
     const welcome = buildWelcomeOffer(startedMs);
-    const signature = buildSelectionSignature(affinity, picks);
+
+    // Per le notifiche, non ricalcoliamo la selezione: confrontiamo il
+    // taste corrente con quello dell'ultimo set di AI picks. Se cambia
+    // significativamente compare la notifica "I tuoi suggerimenti sono
+    // stati aggiornati", ovvero ci sara' un refresh reale alla prossima
+    // visita di /for-you.
+    const currentTaste = computeTasteSnapshot(affinity);
+    const storedTaste = user.ai_picks_taste || null;
+    const tasteShiftDetected = shouldRefreshAiPicks(currentTaste, storedTaste, user.ai_picks_ids || []);
+
+    // La "signature" simulata: cambia solo quando si rileva uno shift reale
+    const signature = tasteShiftDetected
+      ? `shift::${currentTaste.top_family || 'none'}::${(currentTaste.top_notes || []).join(',')}`
+      : (user.last_for_you_signature || 'stable');
 
     const notifications = buildNotifications(
       user,
@@ -427,6 +754,70 @@ router.get('/notifications/:userId', async (req, res) => {
     res.json({ notifications, unread });
   } catch (err) {
     console.error('[marketing/notifications]', err);
+    res.status(500).json({ error: err.message });
+  }
+});
+
+/* ─── ROUTE: GET /personal-discounts/:userId ───────────────────────
+ * Restituisce la mappa di sconti personali attivi per l'utente.
+ * E' la stessa selezione di /for-you ridotta a (productId → discount),
+ * cosi' catalog/product detail possono applicare lo stesso prezzo
+ * scontato che si vede nella sezione Per Te.
+ * ─────────────────────────────────────────────────────────────────── */
+
+router.get('/personal-discounts/:userId', async (req, res) => {
+  try {
+    const user = await loadUser(req.params.userId);
+    if (!user) return res.status(404).json({ error: 'Utente non trovato' });
+
+    const startedMs = await ensureWelcomeWindow(user);
+    const welcome = buildWelcomeOffer(startedMs);
+
+    // ─── Usa la welcome selection PERSISTITA, identica a /for-you ────
+    // Se non esiste ancora (utente che non ha mai aperto /for-you), la
+    // calcoliamo qui e la blocchiamo. Cosi' il catalogo mostra ESATTAMENTE
+    // gli stessi 4 prodotti scontati che vede nella sezione Per Te.
+    let lockedProducts;
+    if (Array.isArray(user.welcome_selection_ids) && user.welcome_selection_ids.length > 0) {
+      lockedProducts = hydrateProductIds(user.welcome_selection_ids);
+    } else {
+      const chatMessages = await loadChatMessages(user);
+      const affinity = collectAffinity(user, chatMessages);
+      const picks = pickForYou(affinity, FOR_YOU_PRODUCT_COUNT);
+      lockedProducts = picks.map(p => p.product);
+      const reasonsById = Object.fromEntries(picks.map(p => [p.product.id, p.reasons.slice(0, 3)]));
+      await persistUserFields(user, {
+        welcome_selection_ids: lockedProducts.map(p => p.id),
+        welcome_selection_reasons: reasonsById,
+        welcome_selection_locked_at: new Date(),
+      });
+    }
+
+    const discounts = {};
+    if (welcome.active) {
+      for (const product of lockedProducts) {
+        const original = Number(product.price) || 0;
+        const final = discountedPrice(original, welcome.discount_pct);
+        discounts[product.id] = {
+          product_id: product.id,
+          original_price: original,
+          discounted_price: final,
+          discount_pct: welcome.discount_pct,
+          savings: Math.round((original - final) * 100) / 100,
+          reason: 'welcome_offer',
+        };
+      }
+    }
+
+    res.json({
+      discounts,
+      product_ids: Object.keys(discounts),
+      welcome_offer: welcome,
+      promo_code: welcome.active ? 'WELCOME15' : null,
+      refreshed_at: new Date().toISOString(),
+    });
+  } catch (err) {
+    console.error('[marketing/personal-discounts]', err);
     res.status(500).json({ error: err.message });
   }
 });

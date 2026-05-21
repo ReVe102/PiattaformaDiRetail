@@ -2,6 +2,7 @@ import { Routes, Route, useLocation } from 'react-router-dom';
 import { AuthProvider } from './components/AuthContext.jsx';
 import { CartProvider } from './components/CartContext.jsx';
 import { NotificationProvider } from './components/NotificationContext.jsx';
+import { DiscountProvider } from './components/DiscountContext.jsx';
 import Navbar from './components/Navbar.jsx';
 import Footer from './components/Footer.jsx';
 import Chatbot from './components/Chatbot.jsx';
@@ -67,9 +68,11 @@ export default function App() {
   return (
     <AuthProvider>
       <NotificationProvider>
-        <CartProvider>
-          <Shell />
-        </CartProvider>
+        <DiscountProvider>
+          <CartProvider>
+            <Shell />
+          </CartProvider>
+        </DiscountProvider>
       </NotificationProvider>
     </AuthProvider>
   );
