@@ -1,15 +1,23 @@
-import { useState } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import { useState, useEffect } from 'react';
+import { useNavigate, Link, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../components/AuthContext.jsx';
 import { IconSparkle } from '../components/Icons.jsx';
 
 export default function Register() {
   const navigate = useNavigate();
+  const [params] = useSearchParams();
   const { register, loading } = useAuth();
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [err, setErr] = useState(null);
+
+  // Email pre-compilata se l'utente arriva dalla newsletter footer
+  const fromNewsletter = params.get('from') === 'newsletter';
+  useEffect(() => {
+    const prefill = params.get('email');
+    if (prefill) setEmail(prefill);
+  }, [params]);
 
   const submit = async (e) => {
     e.preventDefault();
@@ -25,8 +33,18 @@ export default function Register() {
       <div className="auth-card">
         <span className="eyebrow"><IconSparkle width={14} height={14} style={{ verticalAlign: 'middle' }} /> Crea il tuo profilo</span>
         <h1 className="italic mt-2 mb-1">Una boutique che ti conosce.</h1>
+
+        {fromNewsletter && (
+          <div className="auth-promo-banner">
+            <span className="eyebrow">Sconto di benvenuto</span>
+            <strong>−15% sui profumi scelti dall'AI per te</strong>
+            <p>Subito attivo dopo l'onboarding · valido 24 ore</p>
+          </div>
+        )}
+
         <p className="text-muted mb-3">
-          Registrati per ricevere raccomandazioni personalizzate, salvare la wishlist e parlare con la nostra consulente olfattiva AI che ricorda i tuoi gusti.
+          Registrati per ricevere raccomandazioni personalizzate, salvare la wishlist e parlare
+          con la nostra consulente olfattiva AI che ricorda i tuoi gusti.
         </p>
 
         <form onSubmit={submit}>
@@ -46,7 +64,7 @@ export default function Register() {
           {err && <div className="auth-error">{err}</div>}
 
           <button type="submit" className="btn btn-primary btn-block btn-lg mt-2" disabled={loading}>
-            {loading ? 'Creazione…' : 'Crea il mio profilo'}
+            {loading ? 'Creazione…' : 'Crea il mio profilo e ottieni −15%'}
           </button>
         </form>
 

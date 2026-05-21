@@ -23,24 +23,58 @@ function fmtCountdown(ms) {
   return { h, m, s, expired: false };
 }
 
-function Countdown({ expiresAt }) {
+/**
+ * CircularCountdown
+ * --------------------------------------------------------------------
+ * Anello SVG che si svuota progressivamente per tutta la finestra welcome.
+ */
+function CircularCountdown({ startedAt, expiresAt, size = 130 }) {
   const [now, setNow] = useState(Date.now());
   useEffect(() => {
     const t = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(t);
   }, []);
-  const remaining = expiresAt ? new Date(expiresAt).getTime() - now : 0;
+  if (!expiresAt) return null;
+  const exp = new Date(expiresAt).getTime();
+  const start = startedAt ? new Date(startedAt).getTime() : (exp - 24 * 3600 * 1000);
+  const total = exp - start;
+  const remaining = Math.max(0, exp - now);
+  const progress = total > 0 ? remaining / total : 0;
+
   const c = fmtCountdown(remaining);
-  if (c.expired) return <div className="rec-countdown expired">Offerta terminata</div>;
+  const r = (size - 12) / 2;
+  const circumference = 2 * Math.PI * r;
+  const offset = circumference * (1 - progress);
+
   return (
-    <div className="rec-countdown">
-      <IconClock width={14} height={14} />
-      <span className="cd-label">Scade tra</span>
-      <span className="cd-cell"><strong>{c.h}</strong><em>h</em></span>
-      <span className="cd-sep">:</span>
-      <span className="cd-cell"><strong>{c.m}</strong><em>m</em></span>
-      <span className="cd-sep">:</span>
-      <span className="cd-cell pulse"><strong>{c.s}</strong><em>s</em></span>
+    <div className="circle-countdown" style={{ width: size, height: size }}>
+      <svg className="circle-countdown-svg" viewBox={`0 0 ${size} ${size}`} aria-hidden="true">
+        <defs>
+          <linearGradient id="cc-grad-rec" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%"  stopColor="#c8a96a" />
+            <stop offset="100%" stopColor="#8c6f3f" />
+          </linearGradient>
+        </defs>
+        <circle cx={size/2} cy={size/2} r={r}
+                stroke="rgba(255,255,255,0.12)" strokeWidth="6" fill="none" />
+        <circle cx={size/2} cy={size/2} r={r}
+                stroke="url(#cc-grad-rec)" strokeWidth="6" fill="none"
+                strokeLinecap="round"
+                strokeDasharray={circumference}
+                strokeDashoffset={offset}
+                transform={`rotate(-90 ${size/2} ${size/2})`}
+                style={{ transition: 'stroke-dashoffset 1s linear' }} />
+      </svg>
+      <div className="circle-countdown-text">
+        {c.expired ? (
+          <span className="cc-expired">Scaduto</span>
+        ) : (
+          <>
+            <span className="cc-time"><strong>{c.h}</strong>:<strong>{c.m}</strong>:<strong className="cc-sec">{c.s}</strong></span>
+            <span className="cc-label">restano</span>
+          </>
+        )}
+      </div>
     </div>
   );
 }
@@ -65,6 +99,10 @@ function DiscountCard({ product, reveal, delayMs, onClick }) {
       role="button"
     >
       {onSale && <span className="rec-discount-badge">−{product.discount_pct}%</span>}
+
+      {typeof product.match_pct === 'number' && (
+        <MatchRing pct={product.match_pct} />
+      )}
 
       <div className="rec-card-img">
         {img ? <img src={img} alt={product.name} /> : <div className="rec-card-placeholder" />}
@@ -199,10 +237,56 @@ export default function Recommendations() {
   const becauseViewed = extras?.because_you_viewed || [];
   const trendingSeg = extras?.trending_in_segment || [];
 
+  // AI picks PERSISTITI lato backend: stabili tra le visite, cambiano solo
+  // quando l'AI rileva un vero cambio di gusto (taste shift detection).
+  const aiPicks = data.ai_picks || [];
+  const aiMeta = data.ai_picks_meta || {};
+  const aiExplanation = extras?.explanation;
+  const affinityNotes = extras?.affinity_notes || {};
+
   return (
     <div className="container">
+      {/* ─── BANNER TICKET ──────────────────────────────────────── */}
+      {welcome.active && (
+        <div className="promo-ticket">
+          <span className="promo-ticket-perf left" aria-hidden="true" />
+          <span className="promo-ticket-perf right" aria-hidden="true" />
+          <span className="promo-ticket-shine" aria-hidden="true" />
+
+          <div className="promo-ticket-stub">
+            <span className="promo-ticket-eyebrow">
+              <IconTag width={12} height={12} /> Sconto di benvenuto
+            </span>
+            <div className="promo-ticket-pct">
+              <span className="pt-minus">−</span>
+              <span className="pt-num">{welcome.discount_pct}</span>
+              <span className="pt-sign">%</span>
+            </div>
+            <p className="promo-ticket-desc">sui profumi scelti dall'AI per te</p>
+          </div>
+
+          <div className="promo-ticket-body">
+            <div className="promo-ticket-code">
+              <span className="eyebrow">Codice promo · usalo al checkout</span>
+              <div className="promo-ticket-code-value">{data.promo_code}</div>
+              <p className="promo-ticket-meta">
+                Valido per {data.products?.length || 4} fragranze personalizzate · 24 ore dalla registrazione
+              </p>
+            </div>
+          </div>
+
+          <div className="promo-ticket-timer">
+            <CircularCountdown
+              startedAt={welcome.started_at}
+              expiresAt={welcome.expires_at}
+              size={130}
+            />
+          </div>
+        </div>
+      )}
+
       {/* ─── HEADER ────────────────────────────────────────────── */}
-      <section className="rec-hero">
+      <section className="rec-hero rec-hero-clean">
         <div className="rec-hero-text">
           <span className="eyebrow"><IconSparkle width={12} height={12} /> Modulo AI · 1-to-1</span>
           <h1
@@ -219,44 +303,41 @@ export default function Recommendations() {
             Continua a navigare e questa selezione si aggiornera' nel tempo.
           </p>
         </div>
-
-        {welcome.active && (
-          <div className="rec-promo-box">
-            <div className="rec-promo-top">
-              <IconTag width={14} height={14} />
-              <span>Sconto di benvenuto</span>
-            </div>
-            <div className="rec-promo-pct">−{welcome.discount_pct}%</div>
-            <div className="rec-promo-code">Codice <strong>{data.promo_code}</strong></div>
-            <Countdown expiresAt={welcome.expires_at} />
-          </div>
-        )}
       </section>
 
-      {/* ─── PROFILO IN UNA RIGA ───────────────────────────────── */}
-      <section className="rec-profile-strip">
-        {data.top_families?.length > 0 && (
-          <div className="rec-chip-group">
-            <span className="eyebrow">Famiglie che ami</span>
-            <div className="rec-chip-row">
-              {data.top_families.map(f => <span key={f} className="rec-chip">{f}</span>)}
-            </div>
+      {/* ─── PROFILO OLFATTIVO IN CARD VISIVE ──────────────────── */}
+      <section className="rec-profile-cards">
+        <div className="rec-profile-card rec-profile-card-families">
+          <span className="eyebrow"><IconSparkle width={11} height={11} /> Famiglie che ami</span>
+          <div className="rec-profile-card-content">
+            {data.top_families?.length > 0
+              ? data.top_families.map((f, i) => (
+                  <span key={f} className="rec-profile-pill" style={{ animationDelay: `${i * 80}ms` }}>{f}</span>
+                ))
+              : <span className="text-muted">In raccolta…</span>}
           </div>
-        )}
-        {data.top_notes?.length > 0 && (
-          <div className="rec-chip-group">
-            <span className="eyebrow">Note olfattive ricorrenti</span>
-            <div className="rec-chip-row">
-              {data.top_notes.map(n => <span key={n} className="rec-chip">{n}</span>)}
-            </div>
+        </div>
+
+        <div className="rec-profile-card rec-profile-card-notes">
+          <span className="eyebrow"><IconSparkle width={11} height={11} /> Note ricorrenti</span>
+          <div className="rec-profile-card-content">
+            {data.top_notes?.length > 0
+              ? data.top_notes.map((n, i) => (
+                  <span key={n} className="rec-profile-pill" style={{ animationDelay: `${i * 80}ms` }}>{n}</span>
+                ))
+              : <span className="text-muted">In raccolta…</span>}
           </div>
-        )}
-        <div className="rec-chip-group">
-          <span className="eyebrow">Aggiornato</span>
-          <div className="rec-chip-row">
-            <span className="rec-chip rec-chip-live">
-              <span className="rec-live-dot" /> in tempo reale
+        </div>
+
+        <div className="rec-profile-card rec-profile-card-live">
+          <span className="eyebrow">Stato</span>
+          <div className="rec-profile-card-content">
+            <span className="rec-profile-pill rec-profile-pill-live">
+              <span className="rec-live-dot" /> Aggiornamento in tempo reale
             </span>
+            <p className="rec-profile-sub">
+              Riconosciamo {(data.based_on || []).length} fonti del tuo profilo
+            </p>
           </div>
         </div>
       </section>
@@ -281,6 +362,82 @@ export default function Recommendations() {
           ))}
         </div>
       </section>
+
+      {/* ─── ALTRE RACCOMANDAZIONI AI (storico utente, persistite) ─── */}
+      {aiPicks.length > 0 && (
+        <section className="rec-section rec-ai-picks">
+          <div className="section-header">
+            <div className="title-block">
+              <span className="eyebrow">
+                <IconSparkle width={11} height={11} /> Motore di raccomandazione
+                {aiMeta.refreshed_now && (
+                  <span className="rec-fresh-badge">aggiornato ora</span>
+                )}
+              </span>
+              <h2 className="italic">Altri profumi scelti dall'AI per te</h2>
+              <p className="text-muted mt-1">
+                Selezione stabile basata sul tuo profilo. {aiMeta.refreshed_now
+                  ? <strong>Abbiamo appena rilevato un cambio di gusto e aggiornato i suggerimenti.</strong>
+                  : <>Cambiera' solo quando l'AI noterà che i tuoi gusti si stanno spostando — chat con Aria, viste ripetute di una nuova famiglia o nuove preferenze esplicite.</>}
+              </p>
+            </div>
+          </div>
+
+          <div className="rec-ai-picks-grid">
+            {aiPicks.slice(0, 6).map(p => (
+              <AiPickCard key={p.id} product={p} onClick={() => navigate(`/product/${p.id}`)} />
+            ))}
+          </div>
+
+          {/* Pillola "stato selezione" */}
+          <div className="rec-stability-hint">
+            <span className="rec-stability-dot" />
+            <span>
+              {aiMeta.last_refreshed_at
+                ? <>Selezione bloccata · ultima rigenerazione {new Date(aiMeta.last_refreshed_at).toLocaleDateString('it-IT', { day: 'numeric', month: 'short' })}</>
+                : 'Selezione bloccata sul tuo profilo attuale'}
+            </span>
+          </div>
+
+          {/* Spiegazione AI + affinity readout */}
+          {(aiExplanation || Object.keys(affinityNotes).length > 0) && (
+            <div className="rec-ai-explain">
+              <div className="rec-ai-explain-text">
+                <span className="eyebrow">Come ha ragionato il motore</span>
+                {aiExplanation && (
+                  <p className="rec-ai-explain-body">{aiExplanation}</p>
+                )}
+              </div>
+
+              {Object.keys(affinityNotes).length > 0 && (
+                <div className="rec-ai-affinity">
+                  <span className="eyebrow">Note dello storico</span>
+                  <div className="rec-ai-affinity-bars">
+                    {Object.entries(affinityNotes)
+                      .sort((a, b) => b[1] - a[1])
+                      .slice(0, 5)
+                      .map(([note, count], _i, arr) => {
+                        const max = arr[0][1];
+                        const pct = Math.round((count / max) * 100);
+                        return (
+                          <div key={note} className="rec-affinity-bar">
+                            <div className="rec-affinity-bar-head">
+                              <span>{note}</span>
+                              <em>×{count}</em>
+                            </div>
+                            <div className="rec-affinity-bar-track">
+                              <span className="rec-affinity-bar-fill" style={{ width: `${pct}%` }} />
+                            </div>
+                          </div>
+                        );
+                      })}
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+        </section>
+      )}
 
       {/* ─── PERCHE' QUESTI ────────────────────────────────────── */}
       <section className="rec-section">
@@ -432,6 +589,96 @@ function MiniCard({ product, onClick }) {
       <div className="rec-mini-meta">{product.brand}</div>
       <div className="rec-mini-name italic">{product.name}</div>
       <div className="rec-mini-price">€ {Number(product.price).toFixed(2)}</div>
+    </div>
+  );
+}
+
+/**
+ * AiPickCard
+ * --------------------------------------------------------------------
+ * Card per le raccomandazioni "storiche" dell'AI (sezione "Altri profumi
+ * scelti dall'AI per te"). Non hanno lo sconto welcome ma mostrano il
+ * match score, la famiglia e una piccola riga "perche'" se disponibile.
+ */
+function AiPickCard({ product, onClick }) {
+  const img = fullImageUrl(product.imageUrl);
+  // Prendi la match_pct gia' calcolata dal backend; fallback su score legacy
+  const pct = typeof product.match_pct === 'number'
+    ? product.match_pct
+    : (product._score || product.match_score
+        ? Math.round(Math.min(99, (product._score || product.match_score) * 10))
+        : null);
+  const reasons = product.match_reasons || [];
+
+  return (
+    <div className="ai-pick-card" onClick={onClick} role="button">
+      <span className="ai-pick-badge">
+        <IconSparkle width={11} height={11} /> AI pick
+      </span>
+
+      {pct !== null && (
+        <MatchRing pct={pct} />
+      )}
+
+      <div className="ai-pick-img">
+        {img ? <img src={img} alt={product.name} /> : <div className="ai-pick-placeholder" />}
+      </div>
+
+      <div className="ai-pick-body">
+        <div className="ai-pick-meta">
+          {product.brand} · {product.category || product.family || 'fragranza'}
+        </div>
+        <div className="ai-pick-name italic">{product.name}</div>
+
+        {reasons.length > 0 && (
+          <p className="ai-pick-reason">
+            <IconSparkle width={10} height={10} /> {reasons[0]}
+          </p>
+        )}
+
+        <div className="ai-pick-row">
+          <span className="ai-pick-price">€ {Number(product.price).toFixed(2)}</span>
+          {pct !== null && (
+            <span className="ai-pick-score">
+              <span className="ai-pick-score-dot" /> {pct}% match
+            </span>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * MatchRing
+ * --------------------------------------------------------------------
+ * Anello SVG che mostra la percentuale di match in alto a destra della card.
+ * Riempimento gradient oro proporzionale al valore.
+ */
+function MatchRing({ pct, size = 52 }) {
+  const r = (size - 6) / 2;
+  const circumference = 2 * Math.PI * r;
+  const offset = circumference * (1 - pct / 100);
+  return (
+    <div className="match-ring" style={{ width: size, height: size }} title={`Match ${pct}%`}>
+      <svg viewBox={`0 0 ${size} ${size}`} aria-hidden="true">
+        <defs>
+          <linearGradient id={`mr-grad-${pct}`} x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stopColor="#c8a96a" />
+            <stop offset="100%" stopColor="#8c6f3f" />
+          </linearGradient>
+        </defs>
+        <circle cx={size/2} cy={size/2} r={r}
+                stroke="rgba(14,14,14,0.08)" strokeWidth="3" fill="var(--paper)" />
+        <circle cx={size/2} cy={size/2} r={r}
+                stroke={`url(#mr-grad-${pct})`} strokeWidth="3" fill="none"
+                strokeLinecap="round"
+                strokeDasharray={circumference}
+                strokeDashoffset={offset}
+                transform={`rotate(-90 ${size/2} ${size/2})`}
+                style={{ transition: 'stroke-dashoffset 0.8s ease' }} />
+      </svg>
+      <span className="match-ring-text">{pct}%</span>
     </div>
   );
 }

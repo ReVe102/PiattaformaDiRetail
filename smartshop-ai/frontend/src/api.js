@@ -54,6 +54,7 @@ export const api = {
   globalInsights: () => request('/sentiment/global/insights'),
 
   forYou: (userId) => request(`/marketing/for-you/${userId}`),
+  personalDiscounts: (userId) => request(`/marketing/personal-discounts/${userId}`),
   notifications: (userId) => request(`/marketing/notifications/${userId}`),
   markNotificationsRead: (userId, ids) =>
     request(`/marketing/notifications/${userId}/read`, {

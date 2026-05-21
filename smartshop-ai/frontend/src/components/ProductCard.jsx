@@ -1,11 +1,16 @@
 import Bottle, { pickVariant } from './Bottle.jsx';
 import { useCart } from './CartContext.jsx';
+import { useDiscounts } from './DiscountContext.jsx';
 
 /**
  * ProductCard – stile editoriale: immagine flacone, swatches, prezzo, pulsante pill.
+ * Se l'utente ha uno sconto personale attivo per questo prodotto (Modulo 4),
+ * la card mostra prezzo barrato → prezzo scontato e un badge "-15%".
  */
 export default function ProductCard({ product, onClick }) {
     const { add } = useCart();
+    const { priceFor } = useDiscounts();
+    const personalPrice = priceFor(product);
 
     // DETERMINAZIONE SORGENTE IMMAGINE
     const imageSource = product.imageUrl
@@ -17,7 +22,9 @@ export default function ProductCard({ product, onClick }) {
     const swatches = product.swatches || ['#1a1a1a', '#8b6f47', '#d4a574'];
     const bottleVariant = pickVariant(product.category, product.subcategory, product.badge);
 
-    const priceLabel = `€ ${Number(product.price).toFixed(2)}`;
+    const priceLabel = personalPrice.isOnSale
+        ? `€ ${personalPrice.finalPrice.toFixed(2)}`
+        : `€ ${Number(product.price).toFixed(2)}`;
 
     const badgeClass = (() => {
         if (!product.badge) return null;
@@ -28,14 +35,26 @@ export default function ProductCard({ product, onClick }) {
 
     const handleAdd = (e) => {
         e.stopPropagation();
-        add(product);
+        // Se l'utente ha uno sconto personale, il prodotto va nel carrello
+        // al prezzo gia' scontato.
+        const productForCart = personalPrice.isOnSale
+            ? { ...product, price: personalPrice.finalPrice, original_price: personalPrice.originalPrice, on_sale: true, discount_pct: personalPrice.discountPct }
+            : product;
+        add(productForCart);
     };
 
     return (
-        <div className="product-card" onClick={onClick} role={onClick ? 'button' : undefined}>
+        <div className={`product-card ${personalPrice.isOnSale ? 'has-personal-discount' : ''}`} onClick={onClick} role={onClick ? 'button' : undefined}>
             {/* BADGE STATICI A SINISTRA */}
             {product.badge && (
                 <span className={`badge ${badgeClass || ''}`}>{product.badge}</span>
+            )}
+
+            {/* BADGE SCONTO PERSONALE (in alto a destra) — modulo 4 */}
+            {personalPrice.isOnSale && (
+                <span className="badge badge-personal-sale">
+                    −{personalPrice.discountPct}% per te
+                </span>
             )}
 
             {product.avg_rating >= 4.7 && (
@@ -99,6 +118,13 @@ export default function ProductCard({ product, onClick }) {
                     {product.swatches.map((c, i) => (
                         <span key={i} className="swatch" style={{ background: c }} title={product.color} />
                     ))}
+                </div>
+            )}
+
+            {personalPrice.isOnSale && (
+                <div className="product-price-personal">
+                    <span className="original">€ {personalPrice.originalPrice.toFixed(2)}</span>
+                    <span className="final">€ {personalPrice.finalPrice.toFixed(2)}</span>
                 </div>
             )}
 

@@ -1,48 +1,47 @@
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useState } from 'react';
 import { IconInstagram, IconTikTok, IconPinterest, IconArrowRight } from './Icons.jsx';
+import { useAuth } from './AuthContext.jsx';
 
 export default function Footer() {
+  const navigate = useNavigate();
+  const { isAuthenticated } = useAuth();
   const [email, setEmail] = useState('');
-  const [submitted, setSubmitted] = useState(false);
 
   const submit = (e) => {
     e.preventDefault();
     if (!email.includes('@')) return;
-    setSubmitted(true);
-    setTimeout(() => { setEmail(''); setSubmitted(false); }, 2500);
+    // L'unico modo di ottenere il -15% e' creare un account: instradiamo
+    // l'utente verso la registrazione, pre-compilando l'email.
+    navigate(`/register?email=${encodeURIComponent(email)}&from=newsletter`);
   };
 
   return (
     <footer className="site-footer-v2">
-      <div className="footer-newsletter">
-        <div className="footer-news-text">
-          <h2>Sentirsi bene<br/>resta in contatto.</h2>
-          <p className="text-muted mt-2">Le nostre email sono facili da aprire — iscriviti per uno sconto del 10% sul primo ordine.</p>
+      {/* La newsletter con sconto compare solo per i NON loggati: chi e' gia'
+          registrato non deve essere ingannato da un'offerta che non riguarda lui. */}
+      {!isAuthenticated && (
+        <div className="footer-newsletter">
+          <div className="footer-news-text">
+            <h2>Crea il profilo,<br/>−15% riservato.</h2>
+            <p className="text-muted mt-2">
+              Inserisci la tua email per attivare il tuo profilo Esential AI e ricevere
+              uno <strong>sconto del 15%</strong> sui profumi scelti dall'AI per te (valido 24 ore).
+            </p>
+          </div>
+          <form className="footer-news-form" onSubmit={submit}>
+            <input type="email" placeholder="La tua email" value={email} onChange={e => setEmail(e.target.value)} required aria-label="Email" />
+            <button type="submit" aria-label="Iscriviti">
+              <IconArrowRight />
+            </button>
+          </form>
+          <div className="footer-social-icons">
+            <a href="#" aria-label="Instagram"><IconInstagram /></a>
+            <a href="#" aria-label="TikTok"><IconTikTok /></a>
+            <a href="#" aria-label="Pinterest"><IconPinterest /></a>
+          </div>
         </div>
-        <form className="footer-news-form" onSubmit={submit}>
-          {submitted ? (
-            <div className="footer-news-success">
-              <span className="eyebrow">Iscrizione confermata</span>
-              <div className="italic mt-1" style={{ fontFamily: 'var(--font-display)', fontSize: '1.5rem' }}>
-                Grazie · Controlla la tua email
-              </div>
-            </div>
-          ) : (
-            <>
-              <input type="email" placeholder="La tua email" value={email} onChange={e => setEmail(e.target.value)} required aria-label="Email" />
-              <button type="submit" aria-label="Iscriviti">
-                <IconArrowRight />
-              </button>
-            </>
-          )}
-        </form>
-        <div className="footer-social-icons">
-          <a href="#" aria-label="Instagram"><IconInstagram /></a>
-          <a href="#" aria-label="TikTok"><IconTikTok /></a>
-          <a href="#" aria-label="Pinterest"><IconPinterest /></a>
-        </div>
-      </div>
+      )}
 
       <div className="footer-cols">
         <div className="footer-col">
@@ -90,12 +89,12 @@ export default function Footer() {
             <strong>b<sup>•</sup></strong>
             <p>Usiamo il font <em>Atkinson Hyperlegible</em> del Braille Institute per rendere la lettura più accessibile a chi ha disabilità visive.</p>
           </div>
-          <div className="footer-logo-handwritten">smartshop</div>
+          <div className="footer-logo-handwritten brand-wordmark">Esential <span className="ai">AI</span></div>
         </div>
       </div>
 
       <div className="footer-bottom-v2">
-        <span>© 2026 SmartShop AI · MVP dimostrativo</span>
+        <span>© 2026 Esential AI · MVP dimostrativo</span>
         <span>Italia · React · Node · Python</span>
       </div>
     </footer>

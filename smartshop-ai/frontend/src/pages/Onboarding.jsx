@@ -4,6 +4,23 @@ import { useAuth } from '../components/AuthContext.jsx';
 import { api } from '../api.js';
 import { IconSparkle, IconArrowRight } from '../components/Icons.jsx';
 
+/**
+ * Onboarding olfattivo · Modulo 4
+ * --------------------------------------------------------------------
+ * 8 domande mirate a costruire un profilo realistico:
+ *   1. gender         — per chi
+ *   2. family         — famiglia olfattiva preferita
+ *   3. budget         — budget di riferimento
+ *   4. occasion       — quando lo indossera'
+ *   5. season         — stagione preferita
+ *   6. sillage        — quanta scia desidera
+ *   7. avoid          — note olfattive da evitare (multi)
+ *   8. mood           — quale immagine vuole proiettare
+ *
+ * Le risposte alimentano il motore di raccomandazione e gli sconti
+ * personalizzati (sezione Per Te + sconti applicati nel catalogo).
+ */
+
 const STEPS = [
   {
     key: 'gender',
@@ -16,13 +33,13 @@ const STEPS = [
   },
   {
     key: 'family',
-    question: 'Quale famiglia olfattiva ti attira di più?',
+    question: 'Quale famiglia olfattiva ti attira di piu\'?',
     options: [
       { val: 'floreale', label: 'Floreali · rosa, iris, peonia' },
       { val: 'orientale', label: 'Orientali · ambra, oud, spezie' },
-      { val: 'fresco', label: 'Freschi · agrumi, marino, tè' },
+      { val: 'fresco', label: 'Freschi · agrumi, marino, te' },
       { val: 'legnoso', label: 'Legnosi · vetiver, sandalo, cedro' },
-      { val: 'gourmand', label: 'Gourmand · vaniglia, caffè, miele' },
+      { val: 'gourmand', label: 'Gourmand · vaniglia, caffe, miele' },
     ],
   },
   {
@@ -37,12 +54,54 @@ const STEPS = [
   },
   {
     key: 'occasion',
-    question: 'Quando lo indosserai?',
+    question: 'Quando lo indosserai principalmente?',
     options: [
-      { val: 'giorno', label: 'Quotidiano, ufficio' },
-      { val: 'sera', label: 'Sera e occasioni speciali' },
-      { val: 'estate', label: 'Estate e vacanze' },
-      { val: 'tutti', label: 'Tutti i giorni, anche varietà' },
+      { val: 'giorno', label: 'Quotidiano · ufficio, citta\'' },
+      { val: 'sera', label: 'Sera · cene, eventi, appuntamenti' },
+      { val: 'estate', label: 'Estate · spiaggia, vacanze' },
+      { val: 'tutti', label: 'Tutti i giorni · cerco varieta\'' },
+    ],
+  },
+  {
+    key: 'season',
+    question: 'Quale stagione ti rappresenta meglio?',
+    options: [
+      { val: 'primavera', label: 'Primavera · fresco, leggero' },
+      { val: 'estate', label: 'Estate · vibrante, marino' },
+      { val: 'autunno', label: 'Autunno · caldo, speziato' },
+      { val: 'inverno', label: 'Inverno · avvolgente, profondo' },
+    ],
+  },
+  {
+    key: 'sillage',
+    question: 'Quanta scia vuoi lasciare?',
+    options: [
+      { val: 'discreta', label: 'Discreta · solo per me e chi mi e\' vicino' },
+      { val: 'media', label: 'Media · una presenza percepibile' },
+      { val: 'intensa', label: 'Intensa · voglio farmi notare' },
+    ],
+  },
+  {
+    key: 'avoid',
+    question: 'C\'e\' una nota che proprio non sopporti?',
+    options: [
+      { val: 'nessuna', label: 'Nessuna · sono aperto/a a tutto' },
+      { val: 'oud', label: 'Oud intenso' },
+      { val: 'gourmand_dolce', label: 'Gourmand zuccherino' },
+      { val: 'tabacco_cuoio', label: 'Tabacco e cuoio' },
+      { val: 'acquatico', label: 'Acquatico/sportivo' },
+      { val: 'aldeide', label: 'Aldeidico classico' },
+    ],
+  },
+  {
+    key: 'mood',
+    question: 'L\'immagine che vuoi proiettare?',
+    options: [
+      { val: 'elegante', label: 'Elegante · raffinato e riconoscibile' },
+      { val: 'sensuale', label: 'Sensuale · magnetico e avvolgente' },
+      { val: 'minimal', label: 'Minimale · pulito e discreto' },
+      { val: 'sicuro', label: 'Sicuro di se\' · deciso e diretto' },
+      { val: 'creativo', label: 'Creativo · unico, fuori dagli schemi' },
     ],
   },
 ];
@@ -69,6 +128,10 @@ export default function Onboarding() {
           favorite_family: next.family,
           budget: next.budget,
           favorite_occasion: next.occasion,
+          favorite_season: next.season,
+          sillage: next.sillage,
+          avoided_notes: next.avoid && next.avoid !== 'nessuna' ? [next.avoid] : [],
+          mood: next.mood,
           favorite_notes: [],
         };
         const res = await api.updateMe({ preferences });
@@ -86,7 +149,7 @@ export default function Onboarding() {
         <div className="auth-card text-center">
           <span className="eyebrow"><IconSparkle width={14} height={14} style={{ verticalAlign: 'middle' }} /> Personalizzazione</span>
           <h2 className="italic mt-2">Sto preparando il tuo profilo olfattivo…</h2>
-          <p className="text-muted mt-2">Tra un istante riceverai le prime raccomandazioni.</p>
+          <p className="text-muted mt-2">Tra un istante riceverai le prime raccomandazioni con uno sconto del 15% riservato.</p>
         </div>
       </div>
     );
@@ -121,7 +184,8 @@ export default function Onboarding() {
         </div>
 
         <p className="text-muted text-center mt-2" style={{ fontSize: '0.78rem' }}>
-          Ciao {user?.name || 'utente'}, queste informazioni alimentano la consulente olfattiva AI.
+          Ciao {user?.name || 'utente'}, queste {STEPS.length} risposte alimentano l'AI di Esential
+          per scegliere i tuoi profumi e applicare lo sconto del 15%.
         </p>
       </div>
     </div>
