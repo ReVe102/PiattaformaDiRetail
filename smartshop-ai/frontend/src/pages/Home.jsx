@@ -386,6 +386,46 @@ export default function Home() {
         </div>
       </section>
 
+      {/* VISION · funzionalita' dimostrative (fuori perimetro MVP) */}
+      <section className="container section">
+        <div className="vision-head">
+          <span className="eyebrow vision-eyebrow">
+            <span className="vision-eyebrow-dot" /> Visione di piattaforma · estensioni future
+          </span>
+          <h2 className="italic mt-2 mb-1">Dove vorremmo arrivare.</h2>
+          <p className="text-muted vision-sub">
+            Tre moduli che oggi sono solo dimostrativi ma raccontano la visione completa di
+            Essential AI. Cliccaci per esplorare cosa potra' fare la piattaforma in futuro.
+          </p>
+        </div>
+
+        <div className="vision-grid">
+          <button className="vision-card" onClick={() => navigate('/trends')}>
+            <span className="vision-card-num italic">05</span>
+            <IconTrend width={26} height={26} />
+            <h3 className="italic mt-2">Trend Intelligence</h3>
+            <p>Intercetta fragranze e note che stanno esplodendo su TikTok, Pinterest e nelle ricerche, con 6-8 settimane di anticipo.</p>
+            <span className="vision-card-cta">Esplora <IconArrowRight width={12} height={12} /></span>
+          </button>
+
+          <button className="vision-card" onClick={() => navigate('/pricing')}>
+            <span className="vision-card-num italic">06</span>
+            <IconSparkle width={26} height={26} />
+            <h3 className="italic mt-2">Dynamic Pricing</h3>
+            <p>Ogni profumo ha il suo prezzo ottimale, che cambia con stagionalita', scorte, competitor e segmento utente.</p>
+            <span className="vision-card-cta">Esplora <IconArrowRight width={12} height={12} /></span>
+          </button>
+
+          <button className="vision-card" onClick={() => navigate('/shop-intelligence')}>
+            <span className="vision-card-num italic">07</span>
+            <IconUser width={26} height={26} />
+            <h3 className="italic mt-2">Shop Intelligence</h3>
+            <p>Cockpit per il personale: KPI in tempo reale, mix canali, performance per famiglia, insight azionabili.</p>
+            <span className="vision-card-cta">Esplora <IconArrowRight width={12} height={12} /></span>
+          </button>
+        </div>
+      </section>
+
     </>
   );
 }
