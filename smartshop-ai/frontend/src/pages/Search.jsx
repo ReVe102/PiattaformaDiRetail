@@ -20,43 +20,272 @@ const DESCRIBE_PROMPTS = [
   'Un profumo caldo e dolce che mi avvolga come una coperta in inverno'
 ];
 
+/**
+ * useSpeechRecognition
+ * --------------------------------------------------------------------
+ * Wrapper della Web Speech API. Gestisce:
+ *  - errori utente-friendly tradotti in italiano
+ *  - check HTTPS (l'API esige protocollo sicuro, eccetto localhost)
+ *  - idempotenza start/stop (no DOMException "InvalidStateError")
+ *  - reset trascrizione/errore quando si avvia una nuova sessione
+ *  - auto-stop dopo 10s di silenzio (safety net)
+ *  - separazione tra trascrizione "interim" (provvisoria) e "final"
+ *  - flag isFinalized per sapere quando la trascrizione e' affidabile
+ */
+
+const ERROR_MESSAGES = {
+  'no-speech':           'Non ho sentito nulla. Avvicina il microfono e riprova parlando piu\' forte.',
+  'aborted':             null, // niente messaggio: e' uno stop voluto dall'utente
+  'audio-capture':       'Microfono non disponibile. Verifica che sia collegato e che nessun\'altra app lo stia usando.',
+  'not-allowed':         'Hai negato il permesso al microfono. Clicca l\'icona del lucchetto nella barra dell\'indirizzo e abilita "Microfono".',
+  'service-not-allowed': 'Il browser blocca il servizio di riconoscimento. Verifica i permessi del sito.',
+  'network':             'Il servizio di trascrizione (Google) non risponde. Verifica la connessione internet.',
+  'bad-grammar':         'Non sono riuscito a interpretare la frase. Riprova.',
+  'language-not-supported': 'L\'italiano non e\' supportato dal tuo browser per la trascrizione.',
+};
+
 function useSpeechRecognition() {
   const recognitionRef = useRef(null);
+  const silenceTimerRef = useRef(null);
   const [supported, setSupported] = useState(false);
+  const [secureContext, setSecureContext] = useState(true);
   const [listening, setListening] = useState(false);
   const [transcript, setTranscript] = useState('');
+  const [interim, setInterim] = useState('');
   const [error, setError] = useState(null);
+  const [errorCode, setErrorCode] = useState(null); // per UI di recovery
+  const [isFinalized, setIsFinalized] = useState(false);
+  const [permission, setPermission] = useState('unknown'); // 'granted' | 'denied' | 'prompt' | 'unknown'
 
   useEffect(() => {
+    // 1. Verifica HTTPS (necessaria per Web Speech API in produzione)
+    const isSecure =
+      typeof window !== 'undefined' &&
+      (window.isSecureContext ||
+       window.location.hostname === 'localhost' ||
+       window.location.hostname === '127.0.0.1');
+    setSecureContext(isSecure);
+    if (!isSecure) {
+      setSupported(false);
+      console.warn('[VoiceSearch] Pagina non sicura: la Web Speech API richiede HTTPS o localhost.');
+      return;
+    }
+
+    // 2. Verifica supporto API
     const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (!SR) { setSupported(false); return; }
+    if (!SR) {
+      setSupported(false);
+      console.warn('[VoiceSearch] Web Speech API non supportata in questo browser.');
+      return;
+    }
     setSupported(true);
+
+    // 3. Verifica stato permesso microfono (se l'API Permissions e' disponibile)
+    if (navigator.permissions && typeof navigator.permissions.query === 'function') {
+      navigator.permissions.query({ name: 'microphone' })
+        .then(status => {
+          setPermission(status.state); // 'granted' | 'denied' | 'prompt'
+          console.log('[VoiceSearch] Stato permesso microfono:', status.state);
+          status.onchange = () => {
+            setPermission(status.state);
+            console.log('[VoiceSearch] Permesso cambiato:', status.state);
+          };
+        })
+        .catch(err => {
+          // Alcuni browser non supportano "microphone" come nome - silenzioso
+          console.debug('[VoiceSearch] navigator.permissions.query non supportato per microfono:', err?.message);
+        });
+    }
+
     const rec = new SR();
     rec.lang = 'it-IT';
     rec.continuous = false;
     rec.interimResults = true;
+    rec.maxAlternatives = 1;
+
     rec.onresult = (e) => {
-      let txt = '';
-      for (let i = 0; i < e.results.length; i++) txt += e.results[i][0].transcript;
-      setTranscript(txt);
+      let finalTxt = '';
+      let interimTxt = '';
+      for (let i = e.resultIndex; i < e.results.length; i++) {
+        const result = e.results[i];
+        if (result.isFinal) finalTxt += result[0].transcript;
+        else interimTxt += result[0].transcript;
+      }
+      if (finalTxt) {
+        setTranscript(prev => (prev + ' ' + finalTxt).trim());
+        setIsFinalized(true);
+        console.log('[VoiceSearch] Trascrizione finale:', finalTxt);
+      }
+      setInterim(interimTxt);
+      resetSilenceTimer();
     };
-    rec.onerror = (e) => { setError(e.error); setListening(false); };
-    rec.onend = () => setListening(false);
+
+    rec.onerror = (e) => {
+      const code = e.error || 'unknown';
+      const msg = ERROR_MESSAGES[code];
+      console.error('[VoiceSearch] Errore Web Speech:', code, e);
+      if (code !== 'aborted') {
+        setError(msg || `Errore inatteso (${code}). Controlla la console.`);
+        setErrorCode(code);
+      }
+      setListening(false);
+      clearSilenceTimer();
+    };
+
+    rec.onstart  = () => { setError(null); setErrorCode(null); console.log('[VoiceSearch] Start'); };
+    rec.onaudiostart = () => console.log('[VoiceSearch] Audio captured');
+    rec.onspeechstart = () => console.log('[VoiceSearch] Speech detected');
+    rec.onend    = () => { setListening(false); clearSilenceTimer(); console.log('[VoiceSearch] End'); };
+
     recognitionRef.current = rec;
-    return () => { try { rec.stop(); } catch {} };
+    return () => {
+      try { rec.stop(); } catch {}
+      clearSilenceTimer();
+    };
   }, []);
 
-  const start = () => {
-    if (!recognitionRef.current) return;
-    setTranscript(''); setError(null); setListening(true);
-    try { recognitionRef.current.start(); } catch (e) { setListening(false); }
-  };
-  const stop = () => {
-    if (recognitionRef.current) recognitionRef.current.stop();
-    setListening(false);
+  const clearSilenceTimer = () => {
+    if (silenceTimerRef.current) {
+      clearTimeout(silenceTimerRef.current);
+      silenceTimerRef.current = null;
+    }
   };
 
-  return { supported, listening, transcript, error, start, stop, setTranscript };
+  // Auto-stop di sicurezza se la sessione resta attiva oltre 10s senza speech
+  const resetSilenceTimer = () => {
+    clearSilenceTimer();
+    silenceTimerRef.current = setTimeout(() => {
+      try { recognitionRef.current?.stop(); } catch {}
+    }, 10000);
+  };
+
+  /**
+   * Pre-richiede esplicitamente il permesso del microfono via getUserMedia.
+   * In questo modo:
+   *   - se il permesso non e' mai stato chiesto, Chrome mostra il prompt nativo
+   *   - se e' stato negato, otteniamo un errore chiaro PRIMA di partire con SR
+   *   - se e' concesso, la successiva chiamata a SR.start() non lancia errori
+   *
+   * Necessario perche' rec.start() in alcuni casi (specie su macOS) parte ma
+   * non riceve mai onaudiostart, restando bloccato con un silente NotAllowedError.
+   */
+  const ensureMicPermission = async () => {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      // browser troppo vecchio, andiamo avanti col tentativo SR
+      return { ok: true, reason: 'no-media-devices-api' };
+    }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      // Rilascia subito: ci serve solo confermare il permesso
+      stream.getTracks().forEach(t => t.stop());
+      setPermission('granted');
+      console.log('[VoiceSearch] Permesso microfono OK');
+      return { ok: true };
+    } catch (err) {
+      console.error('[VoiceSearch] getUserMedia errore:', err?.name, err?.message);
+      let userMsg;
+      let code = 'unknown';
+      switch (err?.name) {
+        case 'NotAllowedError':
+        case 'PermissionDeniedError':
+          userMsg = ERROR_MESSAGES['not-allowed'];
+          code = 'not-allowed';
+          setPermission('denied');
+          break;
+        case 'NotFoundError':
+        case 'DevicesNotFoundError':
+          userMsg = 'Nessun microfono rilevato sul dispositivo.';
+          code = 'audio-capture';
+          break;
+        case 'NotReadableError':
+        case 'TrackStartError':
+          userMsg = 'Il microfono e\' usato da un\'altra applicazione (Zoom, Teams, Discord...). Chiudila e riprova.';
+          code = 'audio-capture';
+          break;
+        case 'OverconstrainedError':
+        case 'ConstraintNotSatisfiedError':
+          userMsg = 'Il microfono non supporta i requisiti richiesti.';
+          code = 'audio-capture';
+          break;
+        case 'TypeError':
+          userMsg = 'Browser non in modalita\' sicura. Apri il sito su HTTPS o localhost.';
+          code = 'security';
+          break;
+        default:
+          userMsg = `Impossibile accedere al microfono (${err?.name || 'errore sconosciuto'}).`;
+      }
+      return { ok: false, code, message: userMsg };
+    }
+  };
+
+  const start = async () => {
+    if (!recognitionRef.current) return;
+    if (listening) return; // idempotente: gia' in ascolto
+
+    setTranscript('');
+    setInterim('');
+    setError(null);
+    setErrorCode(null);
+    setIsFinalized(false);
+
+    // Step 1: garantisci il permesso del microfono PRIMA di avviare SR.
+    // Questo risolve il caso "non parte e non c'e' errore visibile".
+    const permResult = await ensureMicPermission();
+    if (!permResult.ok) {
+      setError(permResult.message);
+      setErrorCode(permResult.code);
+      return;
+    }
+
+    // Step 2: avvia il riconoscimento
+    try {
+      recognitionRef.current.start();
+      setListening(true);
+      resetSilenceTimer();
+    } catch (e) {
+      if (e?.name === 'InvalidStateError') {
+        // L'engine non si e' ancora resettato dallo stop precedente: retry breve
+        setTimeout(() => {
+          try {
+            recognitionRef.current.start();
+            setListening(true);
+            resetSilenceTimer();
+          } catch (e2) {
+            setListening(false);
+            setError(`Impossibile avviare il microfono (${e2?.name || 'errore'}). Aggiorna la pagina.`);
+            setErrorCode('start-failed');
+          }
+        }, 250);
+      } else {
+        setListening(false);
+        setError(`Impossibile avviare il microfono (${e?.name || 'errore'}).`);
+        setErrorCode('start-failed');
+        console.error('[VoiceSearch] start() fallito:', e);
+      }
+    }
+  };
+
+  const stop = () => {
+    clearSilenceTimer();
+    try { recognitionRef.current?.stop(); } catch {}
+  };
+
+  // Reset esplicito (es. al cambio modalita')
+  const reset = () => {
+    stop();
+    setTranscript('');
+    setInterim('');
+    setError(null);
+    setIsFinalized(false);
+  };
+
+  return {
+    supported, secureContext, listening, permission,
+    transcript, interim, isFinalized,
+    error, errorCode,
+    start, stop, reset,
+    setTranscript,
+  };
 }
 
 function resizeAndConvertToJpeg(dataUrl) {
@@ -138,10 +367,40 @@ export default function Search() {
   const [foundMessage, setFoundMessage] = useState(null);
 
   const speech = useSpeechRecognition();
+  const autoSearchedRef = useRef(false);
 
+  // Aggiorna query col transcript ufficiale (final) o coi pezzi interim live.
   useEffect(() => {
-    if (mode === 'voice' && speech.transcript) setQuery(speech.transcript);
-  }, [speech.transcript, mode]);
+    if (mode !== 'voice') return;
+    const live = speech.transcript || speech.interim;
+    if (live) setQuery(live);
+  }, [speech.transcript, speech.interim, mode]);
+
+  // ★ AUTO-SEARCH: appena il riconoscimento finisce e abbiamo una
+  // trascrizione finale, lanciamo la ricerca senza far cliccare nulla.
+  // autoSearchedRef previene doppie esecuzioni quando React rifa il render.
+  useEffect(() => {
+    if (mode !== 'voice') return;
+    if (!speech.transcript || speech.listening) return;
+    if (autoSearchedRef.current) return;
+    autoSearchedRef.current = true;
+    run(speech.transcript);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [speech.transcript, speech.listening, mode]);
+
+  // Reset speech (e flag auto-search) al cambio modalita'
+  useEffect(() => {
+    if (mode !== 'voice') {
+      speech.reset();
+    }
+    autoSearchedRef.current = false;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mode]);
+
+  // Reset del flag auto-search quando l'utente riavvia il microfono
+  useEffect(() => {
+    if (speech.listening) autoSearchedRef.current = false;
+  }, [speech.listening]);
 
   const run = async (text = query) => {
     if (mode !== 'image' && !text) return;
@@ -253,25 +512,100 @@ export default function Search() {
 
       {mode === 'voice' && (
         <div className="voice-search">
-          {!speech.supported ? (
+          {!speech.secureContext ? (
+            <div className="empty">
+              <IconMic width={32} height={32} />
+              <h3 className="italic mt-2 mb-1">Connessione non sicura</h3>
+              <p className="text-muted">
+                La ricerca vocale richiede HTTPS. Apri il sito su un dominio sicuro
+                oppure usa localhost in sviluppo.
+              </p>
+            </div>
+          ) : !speech.supported ? (
             <div className="empty">
               <IconMic width={32} height={32} />
               <h3 className="italic mt-2 mb-1">Browser non supportato</h3>
-              <p className="text-muted">La ricerca vocale richiede Chrome, Edge o Safari su connessione HTTPS.</p>
+              <p className="text-muted">
+                La ricerca vocale richiede <strong>Chrome, Edge o Safari</strong>.
+                Firefox attualmente non implementa la Web Speech API.
+              </p>
             </div>
           ) : (
             <>
-              <button className={`mic-btn ${speech.listening ? 'listening' : ''}`} onClick={() => speech.listening ? speech.stop() : speech.start()}>
+              <button
+                className={`mic-btn ${speech.listening ? 'listening' : ''}`}
+                onClick={() => speech.listening ? speech.stop() : speech.start()}
+                aria-label={speech.listening ? 'Ferma ascolto' : 'Avvia ascolto'}
+              >
                 <IconMic width={28} height={28} />
               </button>
-              <p className="mt-2 text-center" style={{ fontFamily: 'var(--font-display)', fontStyle: 'italic', fontSize: '1.1rem' }}>
-                {speech.listening ? 'Ti sto ascoltando…' : speech.transcript ? `"${speech.transcript}"` : 'Clicca il microfono e pronuncia un brand'}
+
+              {/* Stato in tempo reale: ascolto / trascrizione interim / finale */}
+              <p className="mt-2 text-center voice-status">
+                {speech.listening
+                  ? (speech.interim
+                      ? <em className="voice-interim">"{speech.interim}"</em>
+                      : <em>Ti sto ascoltando…</em>)
+                  : speech.transcript
+                    ? <strong>"{speech.transcript}"</strong>
+                    : <em>Clicca il microfono e pronuncia un brand o un nome</em>}
               </p>
-              {speech.error && <p className="text-muted text-center mt-1" style={{ fontSize: '0.85rem' }}>Errore: {speech.error}</p>}
+
+              {/* Stato dopo la trascrizione: ricerca automatica in corso o terminata */}
               {speech.transcript && !speech.listening && (
-                <div className="text-center mt-3">
-                  <button className="btn btn-primary" onClick={() => run(speech.transcript)}>
-                    <IconSearch width={14} height={14} /> Cerca con questa trascrizione
+                <div className="voice-auto-status mt-2">
+                  {loading
+                    ? <span className="voice-auto-loading"><span className="voice-auto-dot" /> Sto cercando nel catalogo…</span>
+                    : <span className="voice-auto-done">Risultati basati sulla tua voce</span>}
+                </div>
+              )}
+
+              {/* Errori user-friendly con istruzioni dettagliate per il fix */}
+              {speech.error && (
+                <div className="voice-error mt-2">
+                  <strong>Microfono · {speech.errorCode || 'errore'}</strong>
+                  <span>{speech.error}</span>
+                  {speech.errorCode === 'not-allowed' && (
+                    <ol className="voice-error-help">
+                      <li>Cerca l'icona del <strong>lucchetto</strong> nella barra dell'indirizzo</li>
+                      <li>Clicca su "Impostazioni sito" o "Permessi"</li>
+                      <li>Imposta <strong>Microfono → Consenti</strong></li>
+                      <li>Ricarica la pagina e riprova</li>
+                    </ol>
+                  )}
+                  {speech.errorCode === 'audio-capture' && (
+                    <ol className="voice-error-help">
+                      <li>Verifica che il microfono sia collegato e acceso</li>
+                      <li>Chiudi altre app che lo usano (Zoom, Teams, Discord, OBS…)</li>
+                      <li>Su Windows: <em>Impostazioni → Privacy → Microfono</em> e abilita per il browser</li>
+                      <li>Su macOS: <em>Impostazioni → Privacy → Microfono</em> e abilita Chrome/Safari</li>
+                    </ol>
+                  )}
+                  {speech.errorCode === 'network' && (
+                    <ol className="voice-error-help">
+                      <li>Il riconoscimento usa i server Google: serve internet attivo</li>
+                      <li>Disattiva eventuali VPN/proxy aziendali che bloccano *.google.com</li>
+                      <li>Riprova tra qualche secondo</li>
+                    </ol>
+                  )}
+                </div>
+              )}
+
+              {/* Stato permesso microfono visibile se non concesso */}
+              {!speech.error && speech.permission === 'denied' && (
+                <div className="voice-warning mt-2">
+                  Il browser ha memorizzato un rifiuto del microfono. Sblocca dal lucchetto in alto a sinistra prima di cliccare il bottone.
+                </div>
+              )}
+
+              {/* Sola azione manuale: ripartire da capo */}
+              {speech.transcript && !speech.listening && (
+                <div className="text-center mt-3 voice-actions">
+                  <button
+                    className="btn btn-outline btn-sm"
+                    onClick={() => speech.reset()}
+                  >
+                    <IconMic width={13} height={13} /> Riprova con un'altra ricerca
                   </button>
                 </div>
               )}

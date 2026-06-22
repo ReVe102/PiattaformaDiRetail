@@ -111,20 +111,37 @@ router.post('/text', async (req, res) => {
 
 router.post('/voice', async (req, res) => {
   const { transcript = '' } = req.body;
-  if (!transcript) return res.status(400).json({ error: 'nessun transcript fornito' });
+  const clean = String(transcript || '').trim();
+  if (!clean) return res.status(400).json({ error: 'nessun transcript fornito' });
 
-  const intent = extractIntent(transcript);
+  const intent = extractIntent(clean);
+  const transcriptLower = clean.toLowerCase();
+
+  // Lo scoring base include rating * 0.3 (che da' ~1.2 a tutti i prodotti)
+  // quindi una soglia 0.5 lascia passare TUTTO. Per la voice search vogliamo
+  // restituire solo prodotti con un match testuale o di intent reale:
+  // calcoliamo un "matchScore" che esclude il bonus rating, e filtriamo su
+  // quello con una soglia significativa.
   const results = DB.products
       .map(p => {
-        let score = scoreProduct(p, intent);
+        const totalScore = scoreProduct(p, intent);
+        const matchScore = totalScore - (p.rating || 0) * 0.3;
+        // Match diretto in name o brand: extra bonus per "Sauvage", "Chanel"...
+        const hay = (p.name + ' ' + (p.brand || '')).toLowerCase();
+        let directHit = 0;
+        if (clean.length >= 3 && hay.includes(transcriptLower)) directHit = 4;
         const { image_embedding, ...productSafeData } = p;
-        return { ...productSafeData, _score: Number(score.toFixed(2)) };
+        return {
+          ...productSafeData,
+          _score: Number((totalScore + directHit).toFixed(2)),
+          _matchScore: Number((matchScore + directHit).toFixed(2)),
+        };
       })
-      .filter(p => p._score > 0.5)
+      .filter(p => p._matchScore >= 1.5) // soglia sul match reale, non sul rating
       .sort((a, b) => b._score - a._score)
       .slice(0, 10);
 
-  res.json({ mode: 'voice', transcript, intent, results, source: 'rule-based' });
+  res.json({ mode: 'voice', transcript: clean, intent, results, source: 'rule-based' });
 });
 
 router.post('/describe', async (req, res) => {
