@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { api } from '../api.js';
 import { useAuth } from '../components/AuthContext.jsx';
@@ -107,54 +107,34 @@ export default function Home() {
 
   return (
     <>
-      {/* HERO */}
+      {/* HERO — testo centrato full width */}
       <section className="container">
-        <div className="hero">
-          <div className="hero-text">
-            <span className="eyebrow">Essential AI · Profumeria niche</span>
-            <h1>Il tuo profumo,<br/>scelto dall'AI.</h1>
-            <p className="lead">
-              Una boutique digitale di fragranze artigianali. La nostra consulente olfattiva AI Aria conosce migliaia di note e ti guida alla bottiglia giusta — la prima volta, e ogni volta.
-            </p>
-            <div className="actions">
-              <button className="btn btn-primary" onClick={() => navigate('/catalog')}>
-                Esplora il catalogo <IconArrowRight />
+        <div className="hero-centered">
+          <span className="eyebrow">Essential AI · Boutique olfattiva</span>
+          <h1 className="hero-centered-title italic">Il tuo profumo,<br/>scelto dall'AI.</h1>
+          <div className="hero-centered-rule" aria-hidden="true" />
+          <p className="hero-centered-lead">
+            Una boutique digitale di fragranze artigianali. La nostra consulente olfattiva AI Aria conosce migliaia di note e ti guida alla bottiglia giusta — la prima volta, e ogni volta.
+          </p>
+          <div className="hero-centered-actions">
+            <button className="btn btn-primary" onClick={() => navigate('/catalog')}>
+              Esplora il catalogo <IconArrowRight />
+            </button>
+            {isAuthenticated ? (
+              <button className="btn btn-outline" onClick={() => navigate('/account')}>
+                Le mie raccomandazioni
               </button>
-              {isAuthenticated ? (
-                <button className="btn btn-outline" onClick={() => navigate('/account')}>
-                  Le mie raccomandazioni
-                </button>
-              ) : (
-                <button className="btn btn-outline" onClick={() => navigate('/register')}>
-                  Crea il tuo profilo
-                </button>
-              )}
-            </div>
-
-            {heroProduct?.hero_quote && (
-              <blockquote className="hero-quote">
-                <div className="stars">★ ★ ★ ★ ★</div>
-                "{heroProduct.hero_quote.split(' — ')[0]}"
-                <cite>— {heroProduct.hero_quote.split(' — ')[1] || 'CLIENTE VERIFICATA'}</cite>
-              </blockquote>
+            ) : (
+              <button className="btn btn-outline" onClick={() => navigate('/register')}>
+                Crea il tuo profilo
+              </button>
             )}
-          </div>
-
-          <div className="hero-image">
-            <span className="hero-image-tag">{heroProduct?.brand || 'Best Seller'}</span>
-            <img
-                src="http://localhost:4100/images/chanel/angle4.jpg"
-                alt="Chanel N°5"
-                style={{
-                  width: '100%',
-                  height: '100%',
-                  objectFit: 'contain',
-                  mixBlendMode: 'multiply'
-                }}
-            />
           </div>
         </div>
       </section>
+
+      {/* SPLIT HERO — immagine + carosello video Sauvage */}
+      <SplitHero navigate={navigate} />
 
       {showWelcome && isAuthenticated && (
         <div className="container">
@@ -169,7 +149,7 @@ export default function Home() {
       )}
 
       {/* MARQUEE */}
-      <Marquee items={['Spedizione gratis 80€+','Consulente AI 24/7','Campioncini omaggio','Sistema refill -30%','Profumeria niche italiana']} />
+      <Marquee items={['Spedizione gratis 80€+','Consulente AI 24/7','Campioncini omaggio','Sistema refill -30%','Fragranze artigianali italiane']} />
 
       {/* AI MODULE 4 · PER TE — personalizzato con sconto welcome 24h */}
       <ForYouSection focusOnMount={focusForYou} />
@@ -243,15 +223,19 @@ export default function Home() {
               </button>
             </div>
             <div className="cta-card-bottle">
-              <img
-                  src="http://localhost:4100/images/sauvage/sauvage_dior.jpg"
-                  alt="Sauvage Dior"
-                  style={{
-                    width: '100%',
-                    height: '100%',
-                    objectFit: 'contain',
-                    mixBlendMode: 'multiply'
-                  }}
+              <video
+                src="/videos/cta_recommendations.mp4"
+                autoPlay
+                muted
+                loop
+                playsInline
+                style={{
+                  width: '100%',
+                  height: '100%',
+                  objectFit: 'contain',
+                  borderRadius: 'inherit',
+                  display: 'block'
+                }}
               />
             </div>
           </div>
@@ -268,7 +252,7 @@ export default function Home() {
           </div>
           <div className="card-soft" style={{ padding: '2rem 1.5rem', textAlign: 'center', borderRadius: 'var(--radius)' }}>
             <IconLeaf width={28} height={28} />
-            <h3 className="italic mt-2 mb-1">Niche & Etico</h3>
+            <h3 className="italic mt-2 mb-1">Artigianale & Etico</h3>
             <p className="text-muted" style={{ fontSize: '0.9rem' }}>Case profumiere artigianali, vetro riciclabile, programma refill.</p>
           </div>
           <div className="card-soft" style={{ padding: '2rem 1.5rem', textAlign: 'center', borderRadius: 'var(--radius)' }}>
@@ -427,5 +411,74 @@ export default function Home() {
       </section>
 
     </>
+  );
+}
+
+const SPLIT_HERO_VIDEOS = [
+  { src: '/videos/sauvage_1.mp4', color: true },
+  { src: '/videos/sauvage_2.mp4', color: false },
+];
+
+function SplitHero({ navigate }) {
+  const [videoIdx, setVideoIdx] = useState(0);
+  const videoRef = useRef(null);
+
+  useEffect(() => {
+    const v = videoRef.current;
+    if (!v) return;
+    v.currentTime = 0;
+    const p = v.play();
+    if (p && typeof p.catch === 'function') p.catch(() => {});
+  }, [videoIdx]);
+
+  const handleEnded = () => {
+    setVideoIdx((i) => (i + 1) % SPLIT_HERO_VIDEOS.length);
+  };
+
+  return (
+    <section className="split-hero">
+      <div className="split-hero-left">
+        <img
+          src="/images/hero/perfume_model.jpg"
+          alt="Modella in luce naturale"
+          className="split-hero-image"
+        />
+        <div className="split-hero-overlay">
+          <span className="eyebrow split-hero-eyebrow">Essential AI · Fragranze artigianali</span>
+          <h2 className="split-hero-title italic">
+            bellezza etica, <span className="split-hero-accent">impatto sostenibile.</span>
+          </h2>
+          <p className="split-hero-sub">
+            Case profumiere artigianali, vetro riciclabile e sistema refill che riduce dell'80% la plastica. La nostra visione di lusso responsabile.
+          </p>
+          <button className="btn btn-light split-hero-cta" onClick={() => navigate('/catalog')}>
+            Scopri di più
+          </button>
+        </div>
+      </div>
+
+      <div className="split-hero-right">
+        <video
+          ref={videoRef}
+          key={SPLIT_HERO_VIDEOS[videoIdx].src}
+          className={`split-hero-video ${SPLIT_HERO_VIDEOS[videoIdx].color ? 'is-color' : 'is-bw'}`}
+          src={SPLIT_HERO_VIDEOS[videoIdx].src}
+          autoPlay
+          muted
+          playsInline
+          onEnded={handleEnded}
+        />
+        <div className="split-hero-dots">
+          {SPLIT_HERO_VIDEOS.map((_, i) => (
+            <button
+              key={i}
+              className={`split-hero-dot ${i === videoIdx ? 'is-active' : ''}`}
+              onClick={() => setVideoIdx(i)}
+              aria-label={`Video ${i + 1}`}
+            />
+          ))}
+        </div>
+      </div>
+    </section>
   );
 }
