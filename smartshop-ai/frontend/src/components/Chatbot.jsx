@@ -72,6 +72,79 @@ function sanitizeReplyText(text) {
   return s;
 }
 
+// ── Rendering elegante del messaggio bot ──────────────────────────────────
+// - rimuove ID prodotto tipo "(p001)" o "[p012]" dal testo
+// - trasforma **bold** e *italic* in <strong>/<em>
+// - spezza in paragrafi e riconosce liste numerate/puntate
+function renderInline(text, keyPrefix) {
+  const parts = [];
+  const regex = /(\*\*[^*\n]+\*\*|\*[^*\n]+\*)/g;
+  let last = 0;
+  let match;
+  let i = 0;
+  while ((match = regex.exec(text)) !== null) {
+    if (match.index > last) parts.push(text.slice(last, match.index));
+    const raw = match[0];
+    if (raw.startsWith('**')) {
+      parts.push(<strong key={`${keyPrefix}-s${i++}`}>{raw.slice(2, -2)}</strong>);
+    } else {
+      parts.push(<em key={`${keyPrefix}-e${i++}`}>{raw.slice(1, -1)}</em>);
+    }
+    last = regex.lastIndex;
+  }
+  if (last < text.length) parts.push(text.slice(last));
+  return parts;
+}
+
+function formatAssistantMessage(raw) {
+  if (!raw) return null;
+  const cleaned = String(raw)
+    .replace(/\s*\(\s*p\d{2,}\s*\)/gi, '')
+    .replace(/\s*\[\s*p\d{2,}\s*\]/gi, '')
+    .replace(/\bpID:\s*p\d+/gi, '')
+    .replace(/[ \t]+\n/g, '\n')
+    .trim();
+
+  const paragraphs = cleaned.split(/\n\s*\n+/);
+  return paragraphs.map((para, pi) => {
+    const trimmed = para.trim();
+    if (!trimmed) return null;
+    const lines = trimmed.split(/\n/).map(l => l.trim()).filter(Boolean);
+
+    const isNumbered = lines.length > 1 && lines.every(l => /^\d+[.)]\s+/.test(l));
+    const isBullet   = lines.length > 1 && lines.every(l => /^[-*•]\s+/.test(l));
+
+    if (isNumbered) {
+      return (
+        <ol key={pi} className="chat-msg-list">
+          {lines.map((l, li) => (
+            <li key={li}>{renderInline(l.replace(/^\d+[.)]\s+/, ''), `p${pi}-l${li}`)}</li>
+          ))}
+        </ol>
+      );
+    }
+    if (isBullet) {
+      return (
+        <ul key={pi} className="chat-msg-list">
+          {lines.map((l, li) => (
+            <li key={li}>{renderInline(l.replace(/^[-*•]\s+/, ''), `p${pi}-l${li}`)}</li>
+          ))}
+        </ul>
+      );
+    }
+    return (
+      <p key={pi} className="chat-msg-p">
+        {lines.map((l, li) => (
+          <span key={li}>
+            {renderInline(l, `p${pi}-l${li}`)}
+            {li < lines.length - 1 && <br />}
+          </span>
+        ))}
+      </p>
+    );
+  }).filter(Boolean);
+}
+
 // ── Foto prodotto: immagine reale + fallback Bottle SVG ───────────────────
 function ProductMiniImage({ product }) {
   const [imgFailed, setImgFailed] = useState(false);
@@ -255,7 +328,9 @@ export default function Chatbot() {
           <div className="chat-body" ref={bodyRef}>
             {messages.map((m, i) => (
               <div key={i} style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', alignItems: m.from === 'user' ? 'flex-end' : 'flex-start', width: '100%' }}>
-                <div className={`chat-msg ${m.from}`}>{m.text}</div>
+                <div className={`chat-msg ${m.from} ${m.from === 'bot' ? 'chat-msg-rich' : ''}`}>
+                  {m.from === 'bot' ? formatAssistantMessage(m.text) : m.text}
+                </div>
 
                 {m.products && m.products.length > 0 && (
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem', width: '100%' }}>

@@ -608,6 +608,38 @@ h3 { font-size: clamp(1.25rem, 2vw, 1.5rem); line-height: 1.2; }
   border-bottom-right-radius: 4px;
 }
 
+/* Rich formatting per messaggi bot (paragrafi, liste, bold) */
+.chat-msg-rich { white-space: normal; }
+.chat-msg-rich .chat-msg-p {
+  margin: 0 0 0.7rem;
+  line-height: 1.55;
+}
+.chat-msg-rich .chat-msg-p:last-child { margin-bottom: 0; }
+.chat-msg-rich strong {
+  font-weight: 600;
+  color: var(--ink);
+  letter-spacing: 0.005em;
+}
+.chat-msg-rich em {
+  font-style: italic;
+  color: var(--ink-soft);
+}
+.chat-msg-rich .chat-msg-list {
+  margin: 0 0 0.7rem;
+  padding-left: 1.25rem;
+  line-height: 1.55;
+}
+.chat-msg-rich .chat-msg-list:last-child { margin-bottom: 0; }
+.chat-msg-rich .chat-msg-list li {
+  margin-bottom: 0.4rem;
+  padding-left: 0.2rem;
+}
+.chat-msg-rich .chat-msg-list li:last-child { margin-bottom: 0; }
+.chat-msg-rich .chat-msg-list li::marker {
+  color: var(--accent);
+  font-weight: 600;
+}
+
 .chat-suggestions {
   display: flex;
   flex-wrap: wrap;
